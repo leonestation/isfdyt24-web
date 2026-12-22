@@ -1,0 +1,35 @@
+/* Fuentes autoalojadas (public/fonts/, woff2 latin).
+   Antes se cargaban desde Google Fonts con un <link rel="stylesheet">
+   bloqueante en el head: en móvil lento esa petición externa frenaba la
+   primera pintura y el navegador terminaba pintando el HTML sin CSS (FOUC
+   v0.6.0). Ahora no hay ninguna petición externa de fuentes: todo sale del
+   mismo origen, con font-display:swap para que el texto aparezca con la
+   fallback del sistema mientras carga la fuente. */
+@font-face {
+  font-family: 'Libre Baskerville';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/libre-baskerville-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Libre Baskerville';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/libre-baskerville-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Libre Baskerville';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/libre-baskerville-400i.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Libre Franklin';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/libre-franklin-var.woff2') format('woff2');
+}

@@ -1,0 +1,17 @@
+{
+  "recommendations": [
+    // Stack Astro + TS
+    "astro-build.astro-vscode",
+    "esbenp.prettier-vscode",
+    "dbaeumer.vscode-eslint",
+    // Playwright (tests E2E del proyecto)
+    "ms-playwright.playwright",
+    // Calidad de código
+    "usernamehw.errorlens",
+    "christian-kohler.path-intellisense",
+    "editorconfig.editorconfig",
+    // Git
+    "eamodio.gitlens"
+  ],
+  "unwantedRecommendations": []
+}

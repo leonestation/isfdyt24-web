@@ -1,0 +1,87 @@
+---
+import '../styles/fonts.css';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import '../styles/site.css';
+import criticalCss from '../styles/critical.css?raw';
+import { institution } from '../data/institution';
+import { navGroups } from '../data/navigation';
+import { careers } from '../data/careers';
+const { title = 'Instituto Superior de Formación Docente y Técnica N.º 24', description = 'Instituto Superior de Formación Docente y Técnica N.º 24 Dr. Bernardo Houssay, Bernal, Quilmes.', active = '' } = Astro.props;
+const pageTitle = title.includes('ISFDyT') || title.includes('Instituto') ? title : `${title} | ISFDyT N.º 24`;
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).toString() : undefined;
+const footerCareers = careers.slice(0, 3);
+---
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#06294d" />
+    {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ISFDyT N.º 24 — Bernardo Houssay" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <title>{pageTitle}</title>
+    <link rel="icon" type="image/png" href="/assets/brand/favicon-99.png" />
+    <link rel="preload" href="/fonts/libre-baskerville-400.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    <link rel="preload" href="/fonts/libre-franklin-var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    <style set:html={criticalCss}></style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Saltar al contenido</a>
+    <div class="announcement"><div class="container"><span>Inscripción 2027 · desde el 24/11/2026 · Solo presencial</span><a href="/ingresantes/">Cómo inscribirme</a></div></div>
+    <header class="site-header" data-header>
+      <div class="container header-inner">
+        <a class="brand" href="/" aria-label="Inicio — ISFDyT N.º 24">
+          <img class="brand-logo" src="/assets/brand/logo-oficial.png" alt="Logo oficial del ISFDyT N.º 24" width="56" height="56" />
+          <span class="brand-copy"><strong>ISFDyT N.º 24</strong><small>Instituto Superior de Formación Docente y Técnica</small></span>
+          <span class="brand-place">Bernal · Quilmes<br />Buenos Aires</span>
+        </a>
+        <nav class="desktop-nav" aria-label="Navegación principal">
+          {navGroups.map((group) => (
+            <div class="nav-group">
+              <button type="button" class="nav-group-trigger" aria-haspopup="true" aria-expanded="false" data-nav-trigger>{group.label}<span aria-hidden="true"> ▾</span></button>
+              <div class="nav-group-panel" role="menu">
+                {group.links.map((link) => <a href={link.href} role="menuitem" aria-current={active === link.href ? 'page' : undefined}>{link.label}</a>)}
+              </div>
+            </div>
+          ))}
+          <a class="nav-cta" href="/ingresantes/">Inscripción 2027 <span aria-hidden="true">→</span></a>
+        </nav>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-navigation" data-menu-toggle><span class="sr-only">Abrir menú</span><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></button>
+      </div>
+      <nav id="mobile-navigation" class="mobile-panel container" aria-label="Navegación móvil" data-mobile-panel data-open="false">
+        {navGroups.map((group) => (
+          <div class="mobile-group"><strong>{group.label}</strong>{group.links.map((link) => <a href={link.href} aria-current={active === link.href ? 'page' : undefined}>{link.label}</a>)}</div>
+        ))}
+        <a class="mobile-cta" href="/ingresantes/">Inscripción 2027</a>
+      </nav>
+    </header>
+    <a class="mobile-cta-fixed" href="/ingresantes/">Inscripción 2027 <span aria-hidden="true">→</span></a>
+    <main id="main"><slot /></main>
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <div class="footer-brand"><img src="/assets/brand/logo-oficial.png" alt="Logo oficial del ISFDyT N.º 24" width="64" height="64" loading="lazy" /><span>ISFDyT N.º 24</span></div>
+            <p class="footer-subtitle">Instituto Superior de Formación Docente y Técnica</p>
+            <p>«Dr. Bernardo Houssay»<br />Formación pública en Bernal desde 1968.</p>
+            <p><a href={institution.instagram}>Instagram {institution.instagramHandle} ↗</a><br /><a href={institution.facebookGroup}>Facebook (grupo oficial) ↗</a><br /><a href={institution.youtube}>YouTube ↗</a></p>
+          </div>
+          <div class="footer-links"><strong>Instituto</strong><a href="/instituto/">Nuestra historia</a><a href="/instituto/">Autoridades</a><a href="/contacto/">Sede y horarios</a><a href="/biblioteca/">Biblioteca</a><a href="/novedades/">Novedades</a></div>
+          <div class="footer-links"><strong>Carreras</strong>{footerCareers.map((career) => <a href={`/carreras/${career.slug}/`}>{career.name}</a>)}<a href="/carreras/">Todas las carreras</a></div>
+          <div class="footer-links"><strong>Contacto</strong><span>{institution.address}</span><a href="tel:+541146968765">Secretaría: {institution.phoneSecretaria}</a><a href="tel:+541143880864">General: {institution.phoneGeneral}</a><a href={`mailto:${institution.email}`}>{institution.email}</a><a href="/contacto/">Cómo llegar →</a></div>
+        </div>
+        <div class="footer-bottom"><span>© {new Date().getFullYear()} · ISFDyT N.º 24</span><span>Educación pública siempre</span></div>
+      </div>
+    </footer>
+    <script>import '../scripts/site.js';</script>
+  </body>
+</html>

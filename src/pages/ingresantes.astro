@@ -1,0 +1,89 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import { admission } from '../data/admission';
+import { careers } from '../data/careers';
+import { institution } from '../data/institution';
+---
+<SiteLayout title="Ingresantes 2027" description="Inscripción 2027 ISFDyT N.º 24: desde el 24/11/2026, solo presencial. Mañana 9–11, tarde 14–16, vespertino 19–21. Documentación y pasos." active="/ingresantes/">
+  <PageHero crumbs={[{ label: 'Ingresantes' }]} eyebrow="Ingresantes · Ciclo lectivo 2027" title="Tu formación empieza con una decisión." lead="Inscripción abierta desde el 24 de noviembre de 2026. Solo presencial, en la sede de Bernal. Todas las carreras participan." />
+  <section class="section">
+    <div class="container">
+      <div class="notice"><strong>Importante:</strong> {admission.recess} Verificá fechas, turnos y documentación en el aviso oficial de inscripción antes de presentarte. Esta web no reemplaza las comunicaciones de Secretaría.</div>
+      <div class="countdown countdown--light" data-countdown data-open="2026-11-24T09:00:00-03:00" data-reopen="2027-02-12T09:00:00-03:00" role="status" aria-live="off" style="margin-top:2rem">
+        <span class="countdown-status" data-countdown-status>Inscripción abierta · hasta el 30/12/2026</span>
+        <span class="countdown-label" data-countdown-label>Faltan para el receso</span>
+        <span class="countdown-digits"><strong><span data-countdown-days>–</span><small>días</small></strong><strong><span data-countdown-hours>–</span><small>hs</small></strong><strong><span data-countdown-mins>–</span><small>min</small></strong><strong><span data-countdown-secs>–</span><small>seg</small></strong></span>
+      </div>
+
+      <div class="section-heading" style="margin-top:3rem"><div><span class="eyebrow">Cuándo y dónde</span><h2>Horarios de<br /><em>inscripción.</em></h2></div><p>Desde el {admission.opens}, en Pasaje Crámer 471, Bernal.</p></div>
+      <div class="info-grid">
+        {admission.shifts.map((shift) => (
+          <article class="info-card"><span class="eyebrow">{shift.label}</span><h3>{shift.hours}</h3><p>Atención para inscripción a ingresantes 2027.</p></article>
+        ))}
+        <article class="info-card"><span class="eyebrow">Receso</span><h3>30/12/2026 – 11/02/2027</h3><p>Sin atención. Reapertura desde el 12/02/2027.</p></article>
+      </div>
+
+      <div class="section-heading" style="margin-top:4rem"><div><span class="eyebrow">Tres pasos</span><h2>Cómo<br /><em>inscribirte.</em></h2></div><p>El trámite es presencial y gratuito.</p></div>
+      <div class="steps-tabs" data-tabs>
+        <div class="plan-tablist" role="tablist" aria-label="Pasos de inscripción">
+          {admission.steps.map((step, i) => (
+            <button type="button" role="tab" id={`step-tab-${step.n}`} aria-controls={`step-panel-${step.n}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-tab={`step-${step.n}`}>{step.n} · {step.title}</button>
+          ))}
+        </div>
+        {admission.steps.map((step, i) => (
+          <article class="step-panel" role="tabpanel" id={`step-panel-${step.n}`} aria-labelledby={`step-tab-${step.n}`} data-panel={`step-${step.n}`} hidden={i !== 0}>
+            <span class="eyebrow">Paso {step.n}</span>
+            <h3>{step.title}</h3>
+            <p>{step.text}</p>
+            {i === 0 && <p><a class="text-link" href="/carreras/">Ver las {careers.length} carreras <span>→</span></a></p>}
+            {i === 1 && <p><a class="button" href={admission.planillaPdf} download>Descargar planilla de inscripción (PDF)</a></p>}
+            {i === 2 && <p><a class="text-link" href="/contacto/">Cómo llegar a la sede <span>→</span></a></p>}
+          </article>
+        ))}
+      </div>
+      <p class="notice" style="margin-top:1.5rem"><strong>Desde el paso 1:</strong> la inscripción es SOLO presencial. No hay formulario online ni preinscripción por internet: el trámite se hace en la sede, en los horarios publicados.</p>
+
+      <div class="section-heading" style="margin-top:4rem"><div><span class="eyebrow">Según tu situación</span><h2>Tu perfil,<br /><em>tu documentación.</em></h2></div><p>La documentación cambia según cómo llegues a la inscripción.</p></div>
+      <div class="faq">
+        {admission.profiles.map((profile) => (
+          <details><summary>{profile.title}</summary><p>{profile.text}</p></details>
+        ))}
+      </div>
+
+      <div class="section-heading" style="margin-top:4rem"><div><span class="eyebrow">Documentación</span><h2>Qué tenés<br /><em>que llevar.</em></h2></div><p>Marcá lo que ya tenés listo. La lista se guarda solo en tu navegador.</p></div>
+      <div class="checklist" data-checklist>
+        {admission.documents.map((doc, i) => (
+          <label class="checklist-item"><input type="checkbox" id={`doc-${i}`} /> <span>{doc.text}{' '}{doc.href ? <a class="text-link" href={doc.href} download>Descargar planilla (PDF)</a> : null}</span></label>
+        ))}
+      </div>
+      <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-checklist-bar><span data-checklist-fill></span></div>
+      <p class="checklist-progress" data-checklist-progress>0 de {admission.documents.length} documentos listos</p>
+
+      <div class="section-heading" style="margin-top:4rem"><div><span class="eyebrow">Fechas clave</span><h2>Calendario<br /><em>2027.</em></h2></div><p>Agendá las fechas que no podés perder.</p></div>
+      <ol class="calendar-list">
+        <li><strong>24/11/2026</strong><span>Apertura de inscripción 2027 · 9–11 / 14–16 / 19–21 h, solo presencial</span></li>
+        <li><strong>Durante diciembre de 2026</strong><span>Mesas de examen · Reuniones informativas por carrera</span></li>
+        <li><strong>30/12/2026 – 11/02/2027</strong><span>Receso de verano · Sin atención</span></li>
+        <li><strong>12/02/2027</strong><span>Reapertura de inscripción</span></li>
+      </ol>
+      <p style="margin-top:1.5rem"><a class="text-link" href="/calendario/">Ver el calendario académico completo <span>→</span></a></p>
+
+      <div class="section-heading" style="margin-top:4rem"><div><span class="eyebrow">Carreras con inscripción 2027</span><h2>Las {careers.length}<br /><em>carreras.</em></h2></div><p>Todas las carreras del instituto abren inscripción.</p></div>
+      <div class="career-list">
+        {careers.map((career) => (
+          <a class="career-row" href={`/carreras/${career.slug}/`}><span class="career-index">{career.index}</span><span class="career-name">{career.name}</span><span class="career-area">{career.turns.join(' · ')}</span><span class="career-arrow">→</span></a>
+        ))}
+      </div>
+
+      <div class="section-heading" id="faq" style="margin-top:4rem; scroll-margin-top:9rem"><div><span class="eyebrow">Preguntas frecuentes</span><h2>Dudas<br /><em>comunes.</em></h2></div></div>
+      <div class="faq">
+        {admission.faq.map((item) => (
+          <details><summary>{item.q}</summary><p>{item.a}</p></details>
+        ))}
+      </div>
+
+      <p style="margin-top:3rem"><a class="button" href={institution.inscriptionOfficial}>Leer el aviso oficial de inscripción ↗</a></p>
+    </div>
+  </section>
+</SiteLayout>

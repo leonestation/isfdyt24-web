@@ -1,0 +1,52 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import { institution, authorities, authoritiesSource, howToGetThere } from '../data/institution';
+---
+<SiteLayout title="El instituto" description="ISFDyT N.º 24 «Dr. Bernardo Houssay»: historia desde 1968, estructura institucional y ubicación en Bernal, Quilmes." active="/instituto/">
+  <PageHero crumbs={[{ label: 'El instituto' }]} eyebrow="Identidad · Historia · Comunidad" title="Una institución con historia y futuro." lead="El Instituto Superior de Formación Docente y Técnica N.º 24 «Dr. Bernardo Houssay» forma parte de la vida educativa de Bernal desde 1968." />
+  <section class="section">
+    <div class="container editorial-grid">
+      <div class="prose">
+        <span class="eyebrow">Nuestra identidad</span>
+        <h2 class="display" style="font-size:clamp(var(--fs-900),5vw,var(--fs-1000))">Educación pública, formación y compromiso.</h2>
+        <p>La identidad institucional se expresa en su trayectoria, su comunidad y el trabajo cotidiano de enseñar y aprender. El instituto forma docentes y técnicos para la educación pública, con prácticas en escuelas e instituciones del territorio.</p>
+        <p>La historia y los hitos edilicios publicados se presentan con fecha y procedencia, sin convertir datos históricos en estadísticas actuales.</p>
+      </div>
+      <figure class="photo-frame logo-frame"><img src="/assets/brand/logo-oficial.png" alt="Logo oficial del ISFDyT N.º 24" width="99" height="99" loading="lazy" /><figcaption>Logo oficial del instituto.</figcaption></figure>
+    </div>
+  </section>
+  <section class="section section--cream">
+    <div class="container">
+      <div class="section-heading"><div><span class="eyebrow">Historia documentada</span><h2>Fechas que<br /><em>nos marcan.</em></h2></div></div>
+      <div class="timeline">
+        <article class="timeline-item"><div><strong>1968</strong></div><div><h3>Fundación</h3><p>Se funda el Instituto Superior de Formación Docente y Técnica N.º 24 en Bernal.</p></div></article>
+        <article class="timeline-item"><div><strong>2022</strong></div><div><h3>Ampliación edilicia</h3><p>Inauguración de un ala superior con cinco aulas, sanitarios y sala de Preceptoría (10/11/2022).</p></div></article>
+        <article class="timeline-item"><div><strong>2024</strong></div><div><h3>Nuevos espacios</h3><p>Inauguración de dos aulas, biblioteca y sanitarios (22/08/2024).</p></div></article>
+        <article class="timeline-item"><div><strong>2025</strong></div><div><h3>Uniendo Voces</h3><p>Radioteatro junto a la Universidad Nacional de Quilmes (31/10/2025).</p></div></article>
+        <article class="timeline-item"><div><strong>2026</strong></div><div><h3>Biblioteca con nombre</h3><p>La biblioteca recibe el nombre «Beatriz Ardito y Carlos Hödl» (21/08/2026).</p></div></article>
+      </div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="container">
+      <div class="section-heading"><div><span class="eyebrow">Estructura institucional</span><h2>Quiénes<br /><em>conducen.</em></h2></div><p>Autoridades vigentes del instituto, con nombre y cargo. Fuente: <a href={authoritiesSource.url}>{authoritiesSource.label}</a> (consultada el {authoritiesSource.checked}). La página oficial no publica Jefe de Área de Matemática ni asigna carrera a cada regente: los regentes acompañan la cursada, las mesas de examen y los trámites de los estudiantes de su carrera.</p></div>
+      <div class="info-grid">
+        {authorities.map((a) => (
+          <article class="info-card"><span class="eyebrow">{a.area}</span><h3>{a.role}</h3><p><strong>{a.name}</strong></p>{a.desc && <p>{a.desc}</p>}</article>
+        ))}
+      </div>
+    </div>
+  </section>
+  <section class="section section--cream">
+    <div class="container">
+      <div class="section-heading"><div><span class="eyebrow">Dónde estamos</span><h2>En el corazón<br /><em>de Bernal.</em></h2></div><p>{institution.address}</p></div>
+      <div class="info-grid">
+        <article class="info-card"><span class="eyebrow">Tren</span><h3>{howToGetThere.train}</h3></article>
+        <article class="info-card"><span class="eyebrow">Colectivos</span><h3>Líneas {howToGetThere.bus.join(', ')}</h3></article>
+        <article class="info-card"><span class="eyebrow">Auto</span><h3>{howToGetThere.car}</h3></article>
+      </div>
+      <p style="margin-top:2rem"><a class="button" href={institution.mapsUrl}>Abrir ubicación en mapas ↗</a></p>
+    </div>
+  </section>
+</SiteLayout>

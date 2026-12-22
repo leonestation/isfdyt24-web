@@ -1,0 +1,30 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import { institution } from '../data/institution';
+---
+<SiteLayout title="Biblioteca" description="Biblioteca «Beatriz Ardito y Carlos Hödl» del ISFDyT N.º 24: horarios y cómo asociarse." active="/biblioteca/">
+  <PageHero crumbs={[{ label: 'Biblioteca' }]} eyebrow="Biblioteca institucional" title="Un espacio para investigar, leer y descubrir." lead="La biblioteca «Beatriz Ardito y Carlos Hödl» acompaña la formación académica con bibliografía especializada y sala de lectura." />
+  <!-- Banda de foto con parallax leve; la sección siguiente se desliza
+       sobre ella (slide-over). -->
+  <figure class="bib-media" data-parallax-wrap>
+    <img data-parallax="0.12" src="/assets/hero/biblioteca-real-2.webp" alt="Sala de lectura de la biblioteca del ISFDyT N.º 24, estudiantes estudiando" />
+    <figcaption>Sala de lectura de la biblioteca.</figcaption>
+  </figure>
+  <section class="section bib-content">
+    <div class="container editorial-grid">
+      <div class="prose">
+        <span class="eyebrow">Colección y servicios</span>
+        <h2 class="display" style="font-size:clamp(var(--fs-900),5vw,var(--fs-1000))">El conocimiento también se encuentra en los libros.</h2>
+        <p>Biblioteca especializada en las carreras del instituto, con estantería abierta, sala de lectura y catálogo digital. Incluye literatura infantil y juvenil y material audiovisual.</p>
+      </div>
+      <div class="info-card">
+        <h3>Horario y asociación</h3>
+        <p><strong>Horario:</strong> lunes a viernes de 9 a 21:30.</p>
+        <p><strong>Cómo asociarse:</strong> ser alumno regular, presentar foto 4×4, copia de DNI y la planilla de inscripción a la biblioteca. La asociación es gratuita.</p>
+        <p><strong>Contacto:</strong> <a href={`mailto:${institution.emailBiblioteca}`}>{institution.emailBiblioteca}</a> · Instagram <a href={institution.libraryInstagram}>@bibliotecaisfdyt24</a>.</p>
+        <p style="margin-top:1.5rem">Catálogo en línea no disponible por el momento. Consultá en la biblioteca o escribí a <a href={`mailto:${institution.emailBiblioteca}`}>{institution.emailBiblioteca}</a>.</p>
+      </div>
+    </div>
+  </section>
+</SiteLayout>

@@ -1,0 +1,33 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import { news } from '../../data/news';
+const siteUrl = 'https://isfdyt24.vercel.app';
+---
+<SiteLayout title="Novedades" description="Novedades del ISFDyT N.º 24: publicaciones institucionales con fecha y fuente." active="/novedades/">
+  <PageHero crumbs={[{ label: 'Novedades' }]} eyebrow="Comunicaciones institucionales" title="Lo que pasa en nuestra comunidad." lead="Publicaciones con fecha y fuente. Cada nota enlaza a su publicación original." />
+  <section class="section">
+    <div class="container">
+      <div class="news-list">
+        {news.map((item) => (
+          <article class="news-card"><div class="news-thumb"><strong>{item.date.split('-')[2]}</strong><span>{item.dateShort}</span></div><div class="news-card-body"><div><h2>{item.title}</h2><p class="muted">{item.excerpt}</p></div><div class="news-card-actions"><a class="text-link" href={`/novedades/${item.slug}/`}>Leer la nota <span>→</span></a><button class="button button--light news-quick" type="button" data-news-open data-title={item.title} data-date={item.dateLabel} data-excerpt={item.excerpt} data-body={item.body[0]} data-href={`/novedades/${item.slug}/`} data-share={`https://wa.me/?text=${encodeURIComponent(`${item.title} — ISFDyT N.º 24 ${siteUrl}/novedades/${item.slug}/`)}`}>Vista rápida</button><a class="news-share" href={`https://wa.me/?text=${encodeURIComponent(`${item.title} — ISFDyT N.º 24 ${siteUrl}/novedades/${item.slug}/`)}`} target="_blank" rel="noopener">Compartir por WhatsApp ↗</a></div></div></article>
+        ))}
+      </div>
+      <dialog class="news-dialog" data-news-dialog aria-labelledby="news-dialog-title">
+        <form method="dialog" class="news-dialog-inner">
+          <button class="news-dialog-close" type="submit" aria-label="Cerrar">✕</button>
+          <time data-news-date></time>
+          <h2 id="news-dialog-title" data-news-title></h2>
+          <p data-news-excerpt></p>
+          <p class="muted" data-news-body></p>
+          <div class="news-dialog-actions">
+            <a class="button" data-news-link href="#">Leer la nota completa</a>
+            <a class="button button--light" data-news-share href="#" target="_blank" rel="noopener">Compartir por WhatsApp</a>
+          </div>
+        </form>
+      </dialog>
+      <p class="muted" style="margin-top:2rem">Las novedades se actualizan con publicaciones verificadas. Para avisos del día, consultá el portal oficial.</p>
+      <p style="margin-top:1rem"><a class="button" href="https://isfdyt24-bue.infd.edu.ar/sitio/">Ver novedades oficiales ↗</a></p>
+    </div>
+  </section>
+</SiteLayout>

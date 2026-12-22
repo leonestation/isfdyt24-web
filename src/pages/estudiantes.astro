@@ -1,0 +1,35 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import { institution } from '../data/institution';
+---
+<SiteLayout title="Estudiantes" description="S.A.D.I.S., Campus Virtual, mesas de examen diciembre 2026, constancias y trámites del ISFDyT N.º 24." active="/estudiantes/">
+  <PageHero crumbs={[{ label: 'Estudiantes' }]} eyebrow="Comunidad estudiantil" title="Tus herramientas, en un solo lugar." lead="Accesos a trámites, constancias, horarios, mesas, normativa y campus virtual publicados por el instituto." />
+  <section class="section">
+    <div class="container">
+      <div class="section-heading" id="sadis" style="scroll-margin-top:9rem"><div><span class="eyebrow">S.A.D.I.S.</span><h2>El sistema de<br /><em>gestión académica.</em></h2></div><p>S.A.D.I.S. es el sistema de gestión académica del instituto. Es independiente del Campus Virtual: son dos accesos distintos.</p></div>
+      <div class="info-grid">
+        <article class="info-card"><span class="eyebrow">Acceso estudiantes</span><h3>Usuario: tu DNI</h3><p>La clave inicial se entrega en Secretaría o en la preceptoría de tu carrera y debe cambiarse en el primer ingreso. El sistema valida correlatividades al inscribirte.</p></article>
+        <article class="info-card"><span class="eyebrow">Qué podés hacer</span><h3>Materias y mesas</h3><p>Inscribirte a materias y a mesas de examen, y darte de baja hasta 48 hs hábiles antes de la mesa.</p></article>
+        <article class="info-card"><span class="eyebrow">Si algo no aparece</span><h3>Consultá a Preceptoría</h3><p>Si una cursada no figura en el sistema, acercate a la preceptoría de tu carrera con la libreta.</p></article>
+        <article class="info-card"><span class="eyebrow">Docentes</span><h3>Carga de notas</h3><p>Acceso propio para cargar cursadas, calificaciones y actas.</p></article>
+      </div>
+
+      <div class="section-heading" id="mesas" style="margin-top:4rem; scroll-margin-top:9rem"><div><span class="eyebrow">Mesas de examen · Diciembre 2026</span><h2>Cómo anotarte<br /><em>a rendir.</em></h2></div><p>Inscripción a mesas desde el 24/11/2026.</p></div>
+      <div class="info-grid">
+        <article class="info-card"><span class="eyebrow">Regulares</span><h3>Por S.A.D.I.S.</h3><p>Inscripción hasta 48 hs hábiles antes de la mesa.</p></article>
+        <article class="info-card"><span class="eyebrow">Libres</span><h3>Presencial con preceptoría</h3><p>Inscripción en persona con el preceptor o la preceptora, hasta 48 hs hábiles antes. El día del examen llevá DNI y libreta.</p></article>
+        <article class="info-card"><span class="eyebrow">Régimen académico</span><h3>Res. 4196/24, art. 8.8</h3><p>Quien rinde libre tiene instancia escrita y oral, con mínimo de 4 en cada una; la nota final es el promedio. Práctica Docente, Práctica Profesionalizante, taller, seminario, ateneo y laboratorio no se rinden libres.</p></article>
+        <article class="info-card"><span class="eyebrow">Cronogramas</span><h3>Fechas y horarios</h3><p>Los cronogramas de mesas se publican por carrera en el portal oficial.</p></article>
+      </div>
+
+      <div class="section-heading" style="margin-top:4rem"><div><span class="eyebrow">Trámites y campus</span><h2>Constancias,<br /><em>campus y normas.</em></h2></div></div>
+      <div class="info-grid">
+        <article class="info-card"><span class="eyebrow">Constancias y trámites</span><h3>Por mail a tu preceptoría</h3><p>Constancia de alumno regular, de inscripción, analítico y porcentaje de materias, equivalencias y constancias de prácticas. Los trámites se solicitan por mail y se retiran en persona.</p><a class="text-link" href="https://isfdyt24-bue.infd.edu.ar/sitio/6221-2/">Consultar trámites <span>↗</span></a></article>
+        <article class="info-card" id="campus-virtual" style="scroll-margin-top:9rem"><span class="eyebrow">Campus Virtual</span><h3>Aulas por carrera</h3><p>Acceso independiente de S.A.D.I.S. El usuario es el DNI sin puntos ni espacios y el acceso a cada aula lo genera el docente.</p><a class="text-link" href={institution.officialSite}>Abrir portal <span>↗</span></a></article>
+        <article class="info-card"><span class="eyebrow">Normativas</span><h3>Régimen académico 2025</h3><p>Régimen Académico Marco Res. 4196/24, Acuerdo Institucional de Convivencia y Protocolo ante violencia machista.</p><a class="text-link" href="https://isfdyt24-bue.infd.edu.ar/sitio/acuerdo-institucional-de-convivencia/">Ver documentación <span>↗</span></a></article>
+        <article class="info-card" id="docentes" style="scroll-margin-top:9rem"><span class="eyebrow">Docentes</span><h3>Declaración Jurada de horarios</h3><p>Documento descargable publicado por el instituto para el personal docente.</p><a class="text-link" href={institution.officialSite}>Ver portal oficial <span>↗</span></a></article>
+      </div>
+    </div>
+  </section>
+</SiteLayout>

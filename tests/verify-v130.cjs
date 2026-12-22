@@ -1,0 +1,1494 @@
+// Verificación v1.3.0 — checklist del diseño (sistema/03-diseno/diseno-v130.md).
+// Checks nuevos v1.3.0: timeline /instituto/ sin solape (A-01), epígrafe
+// editorial con contraste AA (A-02), mapa estático visible sin red a OSM
+// (A-03), 9.ª carrera Ciencia de Datos e IA con plan pendiente (A-04),
+// charlas informativas 14–18/12 fechadas (A-05), biblioteca-real.webp
+// (A-07), novedad nueva primera (A-08). Resto: regresión completa v1.2.0
+// (video, degradados, contraste, 0 errores de consola, 0 overflow en 390,
+// rutas/PDFs/videos 200).
+// Clics/toques reales en desktop 1440×900 y móvil 390×844, contra el
+// preview local (BASE) o la URL que se pase como argumento.
+// P2-06/P2-07 se registran como CONOCIDOS (no fallos). P2-10 requiere
+// verificación manual con sesión (fuera del alcance: se deja constancia
+// con la evidencia curl). Uso: node tests/verify-v130.cjs [BASE]
+const { chromium, request: pwRequest } = require('playwright');
+const fs = require('fs');
+const BASE = process.argv[2] || 'http://127.0.0.1:4321';
+let pass = 0, fail = 0, known = 0;
+const results = [];
+const check = (name, ok, extra = '') => {
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? ' — ' + extra : ''}`);
+  results.push({ name, ok, extra });
+  ok ? pass++ : fail++;
+};
+// v1.3.0 — contraste WCAG medido (no a ojo): se lee el color computado
+// del texto y las paradas del degradado computado y se calcula el ratio.
+const parseRgb = (str) => {
+  const m = String(str || '').match(/rgba?\(([^)]+)\)/);
+  if (!m) return null;
+  const parts = m[1].split(',').map(Number);
+  return parts.slice(0, 3);
+};
+const relLum = ([r, g, b]) => {
+  const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+};
+const contrastRatio = (a, b) => {
+  const l1 = relLum(a), l2 = relLum(b);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+};
+const gradientStops = (bgImage) => [...String(bgImage || '').matchAll(/rgba?\([^)]+\)/g)].map((m) => parseRgb(m[0])).filter(Boolean);
+const minContrast = (textColor, bgImage) => {
+  const fg = parseRgb(textColor);
+  const stops = gradientStops(bgImage);
+  if (!fg || !stops.length) return null;
+  return Math.min(...stops.map((st) => contrastRatio(fg, st)));
+};
+
+const noteKnown = (name, extra = '') => {
+  console.log(`KNOWN ${name}${extra ? ' — ' + extra : ''}`);
+  results.push({ name, ok: true, known: true, extra });
+  known++;
+};
+
+// Conteos derivados de la única fuente de datos (src/data/careers.ts):
+// la suite NUNCA hardcodea cuántas carreras hay ni cuántas son técnicas.
+// Agregar/quitar una carrera cambia las expectativas sola.
+const careersSrc = fs.readFileSync(__dirname + '/../src/data/careers.ts', 'utf8');
+const CAREER_SLUGS = [...careersSrc.matchAll(/^\s*slug: '([^']+)'/gm)].map((m) => m[1]);
+const CAREER_COUNT = CAREER_SLUGS.length;
+// Ojo: el regex ancla al inicio de línea y exige coma final — la interfaz
+// `areaSlug: 'docente' | ...` NO es un dato y no debe contarse.
+const countField = (field, value) => (careersSrc.match(new RegExp(`^\\s*${field}: '${value}',`, 'gm')) || []).length;
+const TECNICA_COUNT = countField('areaSlug', 'tecnica');
+// Primera novedad (la más reciente) derivada de src/data/news.ts: los
+// checks P2-05 nunca hardcodean la fecha; agregar una novedad cambia la
+// expectativa sola (v1.3.0: la nueva tecnicatura, 27/11/2026).
+const newsSrc = fs.readFileSync(__dirname + '/../src/data/news.ts', 'utf8');
+const NEWS_FIRST = (() => {
+  const m = newsSrc.match(/slug: '([^']+)',\s*\n\s*date: '(\d{4})-(\d{2})-(\d{2})',\s*\n\s*dateLabel: '([^']+)',\s*\n\s*dateShort: '([^']+)'/);
+  return m ? { slug: m[1], iso: `${m[2]}-${m[3]}-${m[4]}`, day: String(Number(m[4])), dateLabel: m[5], dateShort: m[6] } : null;
+})();
+
+// Carreras con imagen (una carrera sin foto renderiza placeholder, no <img>).
+const IMAGE_COUNT = (careersSrc.match(/^\s*image: '/gm) || []).length;
+const AREA_LABELS = { docente: 'Formación docente', exactas: 'Ciencias exactas', naturales: 'Ciencias naturales', lenguas: 'Lenguas', tecnica: 'Formación técnica' };
+const AREA_EXPECTED = Object.entries(AREA_LABELS)
+  .map(([slug, label]) => ({ label, n: countField('areaSlug', slug) }))
+  .filter((a) => a.n > 0);
+
+const ROUTES_200 = [
+  '/', '/carreras/', ...CAREER_SLUGS.map((s) => `/carreras/${s}/`),
+  '/ingresantes/', '/estudiantes/', '/biblioteca/', '/instituto/', '/calendario/',
+  '/contacto/', '/novedades/', '/novedades/biblioteca-beatriz-ardito-carlos-hodl/',
+  '/novedades/semana-de-la-memoria-2026/', '/novedades/uniendo-voces-radioteatro-unq/',
+  '/novedades/nuevas-aulas-biblioteca-2024/', '/novedades/ampliacion-edilicia-2022/', '/novedades/nueva-tecnicatura-ciencia-de-datos-ia-2027/',
+];
+const PDFS = [
+  '/assets/planes/planilla-inscripcion-2027.pdf',
+  '/assets/planes/plan-biologia-res-3605-22.pdf',
+  '/assets/planes/plan-fisica-res-3607-22.pdf',
+  '/assets/planes/plan-ingles-res-1860-17-anexo-caja-curricular.pdf',
+  '/assets/planes/plan-ingles-res-1860-17.pdf',
+  '/assets/planes/plan-inicial-res-4154-07.pdf',
+  '/assets/planes/plan-matematica-res-5882-25.pdf',
+  '/assets/planes/plan-primaria-res-4157-07.pdf',
+  '/assets/planes/plan-quimica-res-3610-22.pdf',
+  '/assets/planes/plan-sistemas-res-6790-19.pdf',
+];
+
+const videoInfo = (page) => page.evaluate(() => {
+  const v = document.querySelector('[data-hero-video]');
+  if (!v) return null;
+  const res = performance.getEntriesByType('resource').map((r) => r.name);
+  return {
+    currentSrc: v.currentSrc || v.src || '',
+    videoWidth: v.videoWidth,
+    hasControls: v.hasAttribute('controls'),
+    poster: v.getAttribute('poster') || '',
+    downloadedHd: res.filter((u) => u.includes('hero-inst-hd-')),
+    downloaded4k: res.filter((u) => u.includes('hero-inst-4k-')),
+    downloadedSd: res.filter((u) => u.includes('hero-inst-sd-')),
+  };
+});
+const transferBytes = (page) => page.evaluate(() => {
+  const nav = performance.getEntriesByType('navigation')[0];
+  const res = performance.getEntriesByType('resource');
+  return (nav?.transferSize || 0) + res.reduce((a, r) => a + (r.transferSize || 0), 0);
+});
+
+(async () => {
+  const browser = await chromium.launch();
+  const errors = [];
+  const watch = (page, label) => {
+    page.on('pageerror', (e) => errors.push(`${label} pageerror: ${e.message}`));
+    page.on('console', (m) => {
+      if (m.type() !== 'error') return;
+      const text = m.text();
+      // P2-07: el propio documento 404 loguea su 404 (esperado, fuera del gate).
+      if (label === '404' && text.includes('404')) return;
+      errors.push(`${label} console-error: ${text}`);
+    });
+  };
+
+  // ---------- DESKTOP 1440 ----------
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  watch(page, 'desktop-home');
+  await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(2500);
+  check('pie con v1.3.0 (10/12/2026)', (await page.textContent('footer')).includes('v1.3.0 (10/12/2026)'));
+
+  // P0-02 desktop: 4K, rotación 1→2, solo toma 1 descargada.
+  const vDesk = await videoInfo(page);
+  check('P0-02 desktop: currentSrc = hero-inst-hd-1.mp4', (vDesk?.currentSrc || '').includes('hero-inst-hd-1.mp4'), vDesk?.currentSrc);
+  check('P0-02 desktop: videoWidth 1920 (1080p, no 4K)', vDesk?.videoWidth === 1920, `videoWidth=${vDesk?.videoWidth}`);
+  check('P0-02 desktop: solo la toma 1 descargada', vDesk?.downloadedHd.length === 1 && vDesk.downloadedHd[0].includes('hero-inst-hd-1'), JSON.stringify(vDesk?.downloadedHd));
+  check('P0-02 desktop: 0 descargas hero-inst-4k-* (4K eliminado)', vDesk?.downloaded4k.length === 0, JSON.stringify(vDesk?.downloaded4k));
+  check('video hero SIN controles', vDesk?.hasControls === false);
+  await page.evaluate(() => { document.querySelector('[data-hero-video]').dispatchEvent(new Event('ended')); });
+  await page.waitForTimeout(1200);
+  const vDesk2 = await videoInfo(page);
+  check('P0-02 desktop: al terminar pasa a la toma 2', (vDesk2?.currentSrc || '').includes('hero-inst-hd-2.mp4'), vDesk2?.currentSrc);
+
+  // D-02/D-05 desktop: hero de altura natural, "24" dentro del hero,
+  // video reproduciendo con progreso y toma 1 de 3.
+  const heroDesk = await page.evaluate(() => {
+    const h = document.querySelector('.hero--future').getBoundingClientRect();
+    const v = document.querySelector('[data-hero-video]').getBoundingClientRect();
+    const g = document.querySelector('.hero-giant').getBoundingClientRect();
+    const vid = document.querySelector('[data-hero-video]');
+    return { heroTop: Math.round(h.top), heroBottom: Math.round(h.bottom), heroH: Math.round(h.height),
+      videoTop: Math.round(v.top), videoH: Math.round(v.height),
+      giant: { l: Math.round(g.left), r: Math.round(g.right), t: Math.round(g.top), b: Math.round(g.bottom) },
+      hero: { l: Math.round(h.left), r: Math.round(h.right), t: Math.round(h.top), b: Math.round(h.bottom) },
+      vh: window.innerHeight, iw: window.innerWidth, currentTime: vid.currentTime, paused: vid.paused,
+      take: document.querySelector('[data-hero-take]')?.textContent,
+      progress: document.querySelector('[data-hero-progress]')?.style.width,
+      caption: document.querySelector('.hero-photo figcaption')?.textContent || '' };
+  });
+  check('D-02 desktop: "24" íntegro DENTRO del hero (sin recorte)', heroDesk.giant.l >= heroDesk.hero.l && heroDesk.giant.r <= heroDesk.hero.r && heroDesk.giant.t >= heroDesk.hero.t && heroDesk.giant.b <= heroDesk.hero.b, JSON.stringify(heroDesk.giant) + ' hero ' + JSON.stringify(heroDesk.hero));
+  let playing = false;
+  try {
+    await page.waitForFunction(() => { const v = document.querySelector('[data-hero-video]'); return v && v.currentTime > 0 && !v.paused; }, { timeout: 8000 });
+    playing = true;
+  } catch { playing = false; }
+  check('D-05 desktop: video reproduciendo (currentTime > 0)', playing, `t=${heroDesk.currentTime.toFixed(2)} paused=${heroDesk.paused}`);
+  check('D-05 desktop: etiqueta de toma válida (Toma N de 3)', /^Toma [123] de 3$/.test(heroDesk.take || ''), heroDesk.take);
+  check('D-05 desktop: barra de progreso avanza', parseFloat(heroDesk.progress) > 0, `progress=${heroDesk.progress}`);
+  // v1.3.0 (V-02): <source> EN EL HTML (no solo JS): el navegador elige por
+  // media query y descarga desde el parseo. Atributos de arranque inmediato.
+  const heroSources = await page.evaluate(() => {
+    const v = document.querySelector('[data-hero-video]');
+    return {
+      sources: [...v.querySelectorAll('source')].map((s) => ({ src: s.getAttribute('src'), media: s.getAttribute('media') || '', type: s.getAttribute('type') })),
+      attrs: { autoplay: v.hasAttribute('autoplay'), muted: v.muted, playsinline: v.hasAttribute('playsinline'), preload: v.getAttribute('preload'), controls: v.hasAttribute('controls') },
+    };
+  });
+  check('v1.2 video: <source> HD con media (min-width: 1024px) en el HTML', heroSources.sources.some((x) => x.src.includes('hero-inst-hd-1.mp4') && x.media.includes('min-width: 1024px') && x.type === 'video/mp4'), JSON.stringify(heroSources.sources));
+  check('v1.2 video: <source> SD sin media como respaldo en el HTML', heroSources.sources.some((x) => x.src.includes('hero-inst-sd-1.mp4') && x.media === ''), JSON.stringify(heroSources.sources));
+  check('v1.2 video: autoplay + muted + playsinline + preload auto, sin controls', heroSources.attrs.autoplay && heroSources.attrs.muted && heroSources.attrs.playsinline && heroSources.attrs.preload === 'auto' && !heroSources.attrs.controls, JSON.stringify(heroSources.attrs));
+  // v1.3.0: currentTime AVANZA (no solo > 0): dos muestras con 2 s de distancia.
+  const ct1 = await page.evaluate(() => document.querySelector('[data-hero-video]').currentTime);
+  await page.waitForTimeout(2000);
+  const ct2 = await page.evaluate(() => { const v = document.querySelector('[data-hero-video]'); return { t: v.currentTime, paused: v.paused }; });
+  check('v1.2 desktop: currentTime avanza (t+2s > t)', ct2.t > ct1 + 0.5 && !ct2.paused, `t1=${ct1.toFixed(2)} t2=${ct2.t.toFixed(2)} paused=${ct2.paused}`);
+  // v1.3.0 (V-03): primer frame en Slow 4G. En v1.1.0 el 4K no daba el
+  // primer frame en 20 s; el HD de 3,7 MB tiene que darlo en < 25 s.
+  const slowFirstFrame = async (label, vp, isMobile) => {
+    const ctx = await browser.newContext({ viewport: vp, ...(isMobile ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1', isMobile: true, hasTouch: true } : {}) });
+    const sp = await ctx.newPage();
+    const cdp = await ctx.newCDPSession(sp);
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 50 * 1024, uploadThroughput: 20 * 1024 });
+    const t0 = Date.now();
+    await sp.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+    let at = null;
+    try {
+      await sp.waitForFunction(() => { const v = document.querySelector('[data-hero-video]'); return v && v.currentTime > 0; }, { timeout: 25000 });
+      at = Date.now() - t0;
+    } catch { at = null; }
+    await ctx.close();
+    return { label, at };
+  };
+  const ffDesk = await slowFirstFrame('desktop-HD', { width: 1440, height: 900 }, false);
+  check('v1.2 Slow 4G desktop: primer frame HD en < 25 s (4K: ninguno en 20 s)', ffDesk.at !== null && ffDesk.at < 25000, `primer frame a los ${ffDesk.at === null ? 'NUNCA' : (ffDesk.at / 1000).toFixed(1) + ' s'}`);
+  const ffMob = await slowFirstFrame('mobile-SD', { width: 390, height: 844 }, true);
+  check('v1.2 Slow 4G móvil: primer frame SD en < 25 s (antes 13,3 s)', ffMob.at !== null && ffMob.at < 25000, `primer frame a los ${ffMob.at === null ? 'NUNCA' : (ffMob.at / 1000).toFixed(1) + ' s'}`);
+  check('D-05 desktop: pie declara honestamente 1080p, no 4K nativo', heroDesk.caption.includes('1080p') && heroDesk.caption.includes('no 4K nativo') && !heroDesk.caption.includes('No es metraje real'), heroDesk.caption.slice(0, 160));
+  check('D-05 desktop: video visible en el primer viewport', heroDesk.videoTop < heroDesk.vh && heroDesk.videoH >= 300, `top=${heroDesk.videoTop} h=${heroDesk.videoH}`);
+  check('v1.2 desktop: video con >=250 px visibles al cargar (antes 137)', heroDesk.vh - heroDesk.videoTop >= 250, `visibles=${heroDesk.vh - heroDesk.videoTop}px top=${heroDesk.videoTop}`);
+
+  // D-01: grilla uniforme — 9 tarjetas, alturas parejas, sin hueco gigante.
+  const grid = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('.careers-section .career-card:not(.career-cta-tile)')];
+    const hs = cards.map((c) => Math.round(c.getBoundingClientRect().height));
+    const cols = cards.map((c) => Math.round(c.getBoundingClientRect().left));
+    const sec = document.querySelector('.careers-section').getBoundingClientRect();
+    const cal = document.querySelector('.calendar-strip').getBoundingClientRect();
+    return { n: cards.length, minH: Math.min(...hs), maxH: Math.max(...hs), hs, distinctLefts: [...new Set(cols)].length, gapToCalendar: Math.round(cal.top - sec.bottom) };
+  });
+  check(`D-01: ${CAREER_COUNT + 1} tarjetas (${CAREER_COUNT} + orientación)`, grid.n === CAREER_COUNT, `${grid.n} con foto`);
+  check('D-01: alturas parejas (máx/mín < 1.6)', grid.maxH / grid.minH < 1.6, `min=${grid.minH} max=${grid.maxH}`);
+  check('D-01: 2 columnas uniformes', grid.distinctLefts === 2, `${grid.distinctLefts}`);
+  check('D-01: sin hueco de 250 px antes del Calendario', grid.gapToCalendar < 150, `gap=${grid.gapToCalendar}px`);
+
+  // P1-01: sin solape año/título en los 3 hitos.
+  const tl = await page.evaluate(() => [...document.querySelectorAll('.timeline-item')].map((it) => {
+    const y = it.querySelector('strong').getBoundingClientRect();
+    const t = it.querySelector('h3').getBoundingClientRect();
+    return { yearRight: Math.round(y.right), titleLeft: Math.round(t.left) };
+  }));
+  check('P1-01: sin solape año/título en los 3 hitos', tl.every((r) => r.yearRight < r.titleLeft), JSON.stringify(tl));
+
+  // P1-02: logo hero 99 exactos; header 48, pie 56.
+  const logos = await page.evaluate(() => ({
+    hero: document.querySelector('.hero-aside img').getBoundingClientRect().width,
+    heroNatural: document.querySelector('.hero-aside img').naturalWidth,
+    header: document.querySelector('.brand-logo').getBoundingClientRect().width,
+    footer: document.querySelector('.footer-brand img').getBoundingClientRect().width,
+  }));
+  check('P1-02: logo hero = 99 px exactos (natural 99)', logos.hero === 99 && logos.heroNatural === 99, `displayed=${logos.hero} natural=${logos.heroNatural}`);
+  check('P1-02: header 48 / pie 56', logos.header === 48 && logos.footer === 56, `header=${logos.header} footer=${logos.footer}`);
+  // D-03: heroes internos compactos.
+  await page.goto(BASE + '/carreras/', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(800);
+  const ph = await page.evaluate(() => {
+    const el = document.querySelector('.page-hero');
+    const h1 = document.querySelector('.page-hero h1');
+    const lead = document.querySelector('.page-hero p');
+    return { h: Math.round(el.getBoundingClientRect().height), leadW: Math.round(lead.getBoundingClientRect().width), h1: h1.textContent.trim() };
+  });
+  check('D-03: hero interno compacto (< 420 px de alto)', ph.h < 420, `${ph.h}px`);
+  check('D-03: lead a lo ancho (> 500 px)', ph.leadW > 500, `${ph.leadW}px`);
+  // D-10: pie sin metadato del logo.
+  const footerText = await page.textContent('footer');
+  check('D-10: pie sin "logo-chico.png" visible', !footerText.includes('logo-chico.png'), footerText.slice(0, 80));
+  // D-04: scroll a #comparador sin que la píldora tape el título.
+  await page.goto(BASE + '/carreras/analisis-de-sistemas/#comparador', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => document.querySelector('#comparador').scrollIntoView());
+  await page.waitForTimeout(900);
+  const anchorPos = await page.evaluate(() => {
+    const head = document.querySelector('[data-header]').getBoundingClientRect();
+    const sec = document.querySelector('#comparador').getBoundingClientRect();
+    const h2 = document.querySelector('#comparador h2').getBoundingClientRect();
+    return { headerBottom: Math.round(head.bottom), secTop: Math.round(sec.top), h2Top: Math.round(h2.top) };
+  });
+  check('D-04: #comparador queda bajo la cabecera (no tapado)', anchorPos.h2Top > anchorPos.headerBottom + 10, JSON.stringify(anchorPos));
+
+  // P2-04: CTA final compacto con 3 pasos; baldosa con 5 áreas (home).
+  await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(1200);
+  const cta = await page.evaluate(() => {
+    const sec = document.querySelector('.enrollment-cta');
+    const steps = [...document.querySelectorAll('.enrollment-steps li')].map((li) => li.textContent.trim());
+    const areas = [...document.querySelectorAll('.career-areas li')].map((li) => li.textContent.trim());
+    return { h: Math.round(sec.getBoundingClientRect().height), steps, areas };
+  });
+  check('P2-04: CTA final con los 3 pasos', cta.steps.length === 3 && cta.steps[0].includes('Elegí tu carrera') && cta.steps[2].includes('Acercate a la sede'), JSON.stringify(cta.steps));
+  check('P2-04: CTA final compacto (sin ~600 px de vacío)', cta.h < 560, `${cta.h}px (antes ~778 px: padding 8rem + min-height 58vh)`);
+  check('P2-04: baldosa con áreas y conteos derivados de los datos', cta.areas.length === AREA_EXPECTED.length && AREA_EXPECTED.every((a) => cta.areas.includes(`${a.label} · ${a.n}`)), JSON.stringify(cta.areas));
+
+  // ---------- v1.3.0 — DEGRADADOS AZULES + CONTRASTE AA MEDIDO ----------
+  // Ninguna sección entera en blanco plano: fondo con degradado azul suave.
+  // Contraste WCAG sobre las paradas del degradado (peor caso = extremo más
+  // claro): párrafo >= 4,5:1, H2 (texto grande) >= 3:1. No a ojo.
+  const gradSections = await page.evaluate(() => {
+    const pick = (sel) => {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const cs = getComputedStyle(el);
+      const h2 = el.querySelector('h2');
+      const p = el.querySelector('.section-heading p') || el.querySelector('p');
+      const span = el.querySelector('.stat span');
+      return {
+        bgImage: cs.backgroundImage, bgColor: cs.backgroundColor,
+        h2: h2 ? { color: getComputedStyle(h2).color, size: parseFloat(getComputedStyle(h2).fontSize) } : null,
+        p: p ? { color: getComputedStyle(p).color } : null,
+        span: span ? { color: getComputedStyle(span).color } : null,
+      };
+    };
+    const ctaEl = document.querySelector('.enrollment-cta');
+    const ctaCs = ctaEl ? getComputedStyle(ctaEl) : null;
+    const tile = document.querySelector('.mosaic-tile');
+    const tileSub = document.querySelector('.mosaic-tile-sub');
+    return {
+      stats: pick('.stats-strip'), mosaic: pick('.mosaic-section'),
+      calendar: pick('.calendar-strip'), timeline: pick('.timeline-section'),
+      news: pick('.news-section'),
+      cta: ctaEl ? {
+        bgImage: ctaCs.backgroundImage,
+        h2: { color: getComputedStyle(ctaEl.querySelector('h2')).color },
+        p: { color: getComputedStyle(ctaEl.querySelector('.enrollment-inner p')).color },
+        step: { color: getComputedStyle(ctaEl.querySelector('.enrollment-steps li')).color },
+      } : null,
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+      tile: tile && tileSub ? { bg: getComputedStyle(tile).backgroundColor, sub: getComputedStyle(tileSub).color } : null,
+    };
+  });
+  for (const [name, sec] of [['stats', gradSections.stats], ['mosaic', gradSections.mosaic], ['calendar', gradSections.calendar], ['timeline', gradSections.timeline], ['news', gradSections.news], ['cta', gradSections.cta]]) {
+    check(`v1.2 color: sección ${name} con degradado (no blanco plano)`, !!sec && sec.bgImage.includes('linear-gradient') && !sec.bgImage.includes('rgb(255, 255, 255)'), sec ? sec.bgImage.slice(0, 90) : 'sin sección');
+    if (sec?.h2) {
+      const r = minContrast(sec.h2.color, sec.bgImage);
+      check(`v1.2 color: H2 ${name} AA (>=3:1) sobre el degradado`, r !== null && r >= 3, `ratio=${r === null ? '?' : r.toFixed(2)}:1 color=${sec.h2.color}`);
+    }
+    if (sec?.p) {
+      const r = minContrast(sec.p.color, sec.bgImage);
+      check(`v1.2 color: párrafo ${name} AA (>=4,5:1) sobre el degradado`, r !== null && r >= 4.5, `ratio=${r === null ? '?' : r.toFixed(2)}:1 color=${sec.p.color}`);
+    }
+  }
+  if (gradSections.stats?.span) {
+    const r = minContrast(gradSections.stats.span.color, gradSections.stats.bgImage);
+    check('v1.2 color: etiqueta de stat AA (>=4,5:1) sobre el degradado', r !== null && r >= 4.5, `ratio=${r === null ? '?' : r.toFixed(2)}:1`);
+  }
+  if (gradSections.cta?.step) {
+    const r = minContrast(gradSections.cta.step.color, gradSections.cta.bgImage);
+    check('v1.2 color: pasos del CTA navy AA (>=4,5:1)', r !== null && r >= 4.5, `ratio=${r === null ? '?' : r.toFixed(2)}:1`);
+  }
+  check('v1.2 color: body azul claro #e9f2fa (no casi blanco)', gradSections.bodyBg === 'rgb(233, 242, 250)', gradSections.bodyBg);
+  if (gradSections.tile) {
+    const r = contrastRatio(parseRgb(gradSections.tile.sub), parseRgb(gradSections.tile.bg));
+    check('v1.2 color: subtítulo de baldosa AA sobre la baldosa', r >= 4.5, `ratio=${r.toFixed(2)}:1 sub=${gradSections.tile.sub} bg=${gradSections.tile.bg}`);
+  }
+
+  // P2-05: día una sola vez por tarjeta (home).
+  const newsHome = await page.evaluate(() => [...document.querySelectorAll('.news-card')].map((c) => c.querySelector('.news-thumb').textContent.replace(/\s+/g, ' ').trim()));
+  check(`P2-05 home: "${NEWS_FIRST.day}" + "${NEWS_FIRST.dateShort}" (día una sola vez)`, newsHome[0] === NEWS_FIRST.day + NEWS_FIRST.dateShort, JSON.stringify(newsHome));
+
+  // P2-12: skeleton + width/height en imgs de carrera.
+  const skel = await page.evaluate(() => {
+    const el = document.querySelector('.career-card-photo');
+    const cs = getComputedStyle(el);
+    const imgs = [...document.querySelectorAll('.career-card-photo img')].map((i) => ({ w: i.getAttribute('width'), h: i.getAttribute('height') }));
+    return { bg: cs.backgroundImage, bgColor: cs.backgroundColor, imgs };
+  });
+  check('P2-12: skeleton neutro en .career-card-photo (no blanco, no celeste)', skel.bg.includes('gradient') || skel.bgColor === 'rgb(238, 241, 242)' || skel.bgColor === 'rgb(15, 47, 82)', `${skel.bg.slice(0, 40)} ${skel.bgColor}`);
+  check('P2-12: imgs de carrera con width/height 2048×1152', skel.imgs.every((i) => i.w === '2048' && i.h === '1152'), JSON.stringify(skel.imgs.slice(0, 2)));
+
+  // P1-03 comparador en índice: 3 máx., aviso al 4.º, tabla correcta.
+  await page.goto(BASE + '/carreras/', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(1200);
+  await page.check('[data-compare="educacion-inicial"]');
+  await page.check('[data-compare="matematica"]');
+  await page.check('[data-compare="analisis-de-sistemas"]');
+  await page.waitForTimeout(400);
+  const cmp1 = await page.evaluate(() => ({
+    count: document.querySelector('[data-compare-count]')?.textContent,
+    barHidden: document.querySelector('[data-compare-bar]').hidden,
+    cols: [...document.querySelectorAll('.compare-table thead th')].map((th) => th.textContent.trim()),
+    rows: [...document.querySelectorAll('.compare-table tbody tr')].map((tr) => tr.querySelector('th').textContent.trim()),
+    sistemas: [...document.querySelectorAll('.compare-table tbody tr')].map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent.trim())),
+  }));
+  check('P1-03 índice: barra "3 seleccionadas"', cmp1.count === '3 seleccionadas' && !cmp1.barHidden, cmp1.count);
+  check('P1-03 índice: tabla con 3 columnas', cmp1.cols.length === 4, JSON.stringify(cmp1.cols));
+  const sisCol = cmp1.cols.indexOf('Análisis de Sistemas') - 1;
+  const sisVals = sisCol >= 0 ? cmp1.sistemas.map((r) => r[sisCol]) : [];
+  check('P1-03 índice: Sistemas 1.856 hs, Res. 6790/19, vespertino', sisVals.join('|').includes('1.856 hs') && sisVals.join('|').includes('Res. 6790/19') && sisVals.join('|').includes('Vespertino'), JSON.stringify(sisVals));
+  check('P1-03 índice: filas Carrera/Área/Duración/Horas/Turnos/Título/Resolución', JSON.stringify(cmp1.rows) === JSON.stringify(['Carrera', 'Área', 'Duración', 'Carga horaria', 'Turnos', 'Título que otorga', 'Resolución']), JSON.stringify(cmp1.rows));
+  // 4.º intento: aviso y no se agrega.
+  await page.click('[data-compare="biologia"]');
+  await page.waitForTimeout(400);
+  const cmp4 = await page.evaluate(() => {
+    const n = document.querySelector('[data-compare-notice]');
+    return {
+      noticeText: n?.textContent || '',
+      noticeHidden: n?.hidden ?? true,
+      count: document.querySelector('[data-compare-count]')?.textContent,
+      bioChecked: document.querySelector('[data-compare="biologia"]').checked,
+    };
+  });
+  check('P1-03 índice: 4.º intento muestra aviso y no agrega', !cmp4.noticeHidden && cmp4.noticeText.includes('hasta 3') && cmp4.count === '3 seleccionadas' && cmp4.bioChecked === false, `${cmp4.noticeText} count=${cmp4.count} checked=${cmp4.bioChecked}`);
+  // Persiste entre páginas: navegar a la ficha de Sistemas.
+  await page.goto(BASE + '/carreras/analisis-de-sistemas/', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(1200);
+  const cmpFicha = await page.evaluate(() => ({
+    count: document.querySelector('[data-compare-count]')?.textContent,
+    cols: [...document.querySelectorAll('.compare-table thead th')].map((th) => th.textContent.trim()),
+    addLabel: document.querySelector('[data-compare-add]')?.textContent,
+    addPressed: document.querySelector('[data-compare-add]')?.getAttribute('aria-pressed'),
+  }));
+  check('P1-03 ficha: persiste "3 seleccionadas" tras navegar', cmpFicha.count === '3 seleccionadas', cmpFicha.count);
+  check('P1-03 ficha: tabla con 3 columnas lado a lado', cmpFicha.cols.length === 4, JSON.stringify(cmpFicha.cols));
+  check('P1-03 ficha: botón dice "Quitar de la comparación"', cmpFicha.addLabel === 'Quitar de la comparación' && cmpFicha.addPressed === 'true', cmpFicha.addLabel);
+  // Quitar desde la ficha + limpiar.
+  await page.click('[data-compare-add]');
+  await page.waitForTimeout(300);
+  const cmpFicha2 = await page.evaluate(() => document.querySelector('[data-compare-count]')?.textContent);
+  check('P1-03 ficha: quitar funciona (2 seleccionadas)', cmpFicha2 === '2 seleccionadas', cmpFicha2);
+  await page.click('[data-compare-clear]');
+  await page.waitForTimeout(300);
+  const cmpFicha3 = await page.evaluate(() => document.querySelector('[data-compare-bar]').hidden);
+  check('P1-03 ficha: Limpiar oculta la barra', cmpFicha3 === true);
+
+  // P2-03: .plan-download visible al cargar, sin scroll.
+  const pd = await page.evaluate(() => {
+    const el = document.querySelector('.plan-download');
+    const cs = getComputedStyle(el);
+    return { opacity: cs.opacity, rect: el.getBoundingClientRect().top };
+  });
+  check('P2-03: .plan-download opacity 1 al cargar sin scroll', pd.opacity === '1', `opacity=${pd.opacity}`);
+  // D-12: resumen por año + fuente completa sin advertencias.
+  const planSum = await page.evaluate(() => ({
+    blocks: [...document.querySelectorAll('.plan-summary > div')].map((d) => d.textContent.replace(/\s+/g, ' ').trim()),
+    source: document.querySelector('.plan-download')?.parentElement?.textContent || '',
+  }));
+  check('D-12: resumen del plan por año (3 años en Sistemas)', planSum.blocks.length === 3 && planSum.blocks[0].includes('Primer año') && planSum.blocks[0].includes('materias'), JSON.stringify(planSum.blocks));
+  check('D-12: resumen con horas por año', planSum.blocks.join(' ').includes('hs en total'), JSON.stringify(planSum.blocks));
+  const srcLine = await page.evaluate(() => [...document.querySelectorAll('.container > p.muted')].map((p) => p.textContent).join(' '));
+  check('D-12: fuente = PDF oficial completo, sin "parcial"', srcLine.includes('PDF original completo') && !srcLine.toLowerCase().includes('parcial'), srcLine.slice(0, 160));
+
+  // Pestañas por clic y teclado tras navegar (regresión).
+  await page.click('[data-tab="2"]');
+  await page.waitForTimeout(300);
+  const tabs = await page.$$eval('[data-panel]', (els) => els.map((e) => e.hidden));
+  check('regresión: pestañas por clic (año 2)', JSON.stringify(tabs) === '[true,false,true]', JSON.stringify(tabs));
+  await page.click('[data-tab="2"]');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(300);
+  const tabs2 = await page.$$eval('[data-panel]', (els) => els.map((e) => e.hidden));
+  check('regresión: pestañas por teclado ArrowRight (año 3)', JSON.stringify(tabs2) === '[true,true,false]', JSON.stringify(tabs2));
+
+  // Filtros (regresión): técnica → N (derivado de los datos, no hardcodeado).
+  await page.goto(BASE + '/carreras/', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(800);
+  await page.click('[data-filter="tecnica"]');
+  await page.waitForTimeout(400);
+  const filt = await page.evaluate(() => ({
+    count: document.querySelector('[data-finder-count]')?.textContent,
+    visible: [...document.querySelectorAll('[data-career-list] [data-area]')].filter((c) => !c.hidden).length,
+  }));
+  const tecnicaLabel = TECNICA_COUNT === 1 ? '1 carrera' : `${TECNICA_COUNT} carreras`;
+  check(`regresión: filtro técnica → ${tecnicaLabel}`, filt.count === tecnicaLabel && filt.visible === TECNICA_COUNT, JSON.stringify(filt));
+
+  // ---------- RUTAS / PDFS (request) ----------
+  const req = await pwRequest.newContext();
+  let okRoutes = 0;
+  for (const r of ROUTES_200) {
+    const res = await req.get(BASE + r);
+    if (res.status() === 200) okRoutes++;
+    else console.log(`  ruta ${r} → ${res.status()}`);
+  }
+  check(`regresión: todas las rutas 200 (${ROUTES_200.length} rutas)`, okRoutes === ROUTES_200.length, `${okRoutes}/${ROUTES_200.length}`);
+  const res404 = await req.get(BASE + '/ruta-que-no-existe-xyz/');
+  check('P2-01: ruta inexistente responde 404', res404.status() === 404, `${res404.status()}`);
+  let okPdfs = 0;
+  for (const p of PDFS) {
+    const res = await req.get(BASE + p);
+    if (res.status() === 200) okPdfs++;
+    else console.log(`  pdf ${p} → ${res.status()}`);
+  }
+  check('regresión: 10/10 PDFs 200 (9 planes + planilla)', okPdfs === PDFS.length, `${okPdfs}/${PDFS.length}`);
+  const planilla = await req.get(BASE + '/assets/planes/planilla-inscripcion-2027.pdf');
+  const planillaBuf = await planilla.body();
+  check('P1-04: planilla 200 y es el PDF (556.280 B)', planilla.status() === 200 && planillaBuf.length === 556280 && planillaBuf.slice(0, 4).toString() === '%PDF', `${planillaBuf.length} B`);
+  await req.dispose();
+
+  // P1-04: 2+ enlaces de descarga en /ingresantes/.
+  await page.goto(BASE + '/ingresantes/', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(800);
+  const planLinks = await page.$$eval('a[href="/assets/planes/planilla-inscripcion-2027.pdf"]', (els) => els.map((a) => a.textContent.trim()));
+  check('P1-04: 2+ enlaces de descarga de la planilla en /ingresantes/', planLinks.length >= 2, JSON.stringify(planLinks));
+  // Pestañas de pasos (regresión).
+  await page.click('[data-tab="step-02"]');
+  await page.waitForTimeout(300);
+  const stepBtn = await page.$eval('a[href="/assets/planes/planilla-inscripcion-2027.pdf"].button', (a) => a.textContent.trim()).catch(() => null);
+  check('P1-04: botón de descarga en el paso 2', (stepBtn || '').includes('Descargar planilla'), stepBtn);
+  // D-07: un solo mensaje claro + typo del checklist.
+  const cd = await page.evaluate(() => ({
+    status: document.querySelector('[data-countdown-status]')?.textContent,
+    label: document.querySelector('[data-countdown-label]')?.textContent,
+    checklist: [...document.querySelectorAll('.checklist-item span')].map((el) => el.textContent),
+  }));
+  check('D-07: estado único "Inscripción abierta · hasta el 30/12/2026"', cd.status === 'Inscripción abierta · hasta el 30/12/2026', cd.status);
+  check('D-07: etiqueta "Faltan para el receso"', cd.label === 'Faltan para el receso', cd.label);
+  check('D-07: checklist sin ").Descargar" pegado', cd.checklist.every((t) => !t.includes(').Descargar')) && cd.checklist.some((t) => t.includes('). Descargar')), JSON.stringify(cd.checklist[3]));
+
+  // P1-05: enlace constancias → /sitio/6221-2/.
+  await page.goto(BASE + '/estudiantes/', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(600);
+  const constLink = await page.$eval('a[href*="6221-2"]', (a) => a.href).catch(() => null);
+  check('P1-05: enlace constancias → /sitio/6221-2/', constLink === 'https://isfdyt24-bue.infd.edu.ar/sitio/6221-2/', constLink);
+  const ext6221 = await fetch('https://isfdyt24-bue.infd.edu.ar/sitio/6221-2/', { method: 'GET', redirect: 'follow' }).then((r) => r.status).catch(() => 0);
+  check('P1-05: destino /sitio/6221-2/ responde 200', ext6221 === 200, `${ext6221}`);
+
+  // P1-06: 0 enlaces a bibliotecarios.ar; texto alternativo visible.
+  await page.goto(BASE + '/biblioteca/', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(600);
+  const bib = await page.evaluate(() => ({
+    links: [...document.querySelectorAll('a[href*="bibliotecarios.ar"]')].length,
+    alt: document.body.textContent.includes('Catálogo en línea no disponible por el momento'),
+    mail: !!document.querySelector('a[href="mailto:biblioteca24bernal@gmail.com"]'),
+  }));
+  check('P1-06: 0 enlaces a bibliotecarios.ar en /biblioteca/', bib.links === 0, `${bib.links}`);
+  check('P1-06: texto alternativo + mail visibles', bib.alt && bib.mail);
+  const bibDown = await fetch('https://www.isfdyt24.bibliotecarios.ar/', { signal: AbortSignal.timeout(15000) }).then((r) => r.status).catch((e) => `000 (${e.name})`);
+  check('P1-06: reintento catálogo sigue sin responder (000)', String(bibDown).startsWith('000'), String(bibDown));
+
+  // P2-05 novedades: día una sola vez; sin <time> en tarjeta; datetime en ficha y modal.
+  await page.goto(BASE + '/novedades/', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(800);
+  const nov = await page.evaluate(() => ({
+    thumbs: [...document.querySelectorAll('.news-thumb')].map((t) => t.textContent.replace(/\s+/g, ' ').trim()),
+    timesInCards: document.querySelectorAll('.news-card time').length,
+  }));
+  check(`P2-05 novedades: miniatura "${NEWS_FIRST.day}" + "${NEWS_FIRST.dateShort}"`, nov.thumbs[0] === NEWS_FIRST.day + NEWS_FIRST.dateShort, JSON.stringify(nov.thumbs.slice(0, 2)));
+  check('P2-05 novedades: sin <time> duplicado en la tarjeta', nov.timesInCards === 0, `${nov.timesInCards}`);
+  await page.goto(BASE + `/novedades/${NEWS_FIRST.slug}/`, { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(600);
+  const fichaTime = await page.$eval(`time[datetime="${NEWS_FIRST.iso}"]`, (t) => t.textContent).catch(() => null);
+  check('P2-05 ficha: <time datetime> presente', fichaTime === NEWS_FIRST.dateLabel, fichaTime);
+  await page.goto(BASE + '/novedades/', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(600);
+  await page.click('[data-news-open] >> nth=0');
+  await page.waitForTimeout(500);
+  const modalDate = await page.$eval('[data-news-date]', (el) => el.textContent).catch(() => null);
+  check('P2-05 modal: fecha visible en vista rápida', modalDate === NEWS_FIRST.dateLabel, modalDate);
+  await page.keyboard.press('Escape');
+
+  // Calendario (regresión) + P2-02 se verifica en móvil.
+  await page.goto(BASE + '/calendario/', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(1000);
+  const cal = await page.evaluate(() => {
+    const days = [...document.querySelectorAll('[data-calendar-grid] .cal-day')];
+    const today = document.querySelector('[data-calendar-grid] .cal-day--today');
+    const banner = document.querySelector('[data-calendar-month-banner]');
+    return {
+      month: document.querySelector('[data-calendar-month]')?.textContent,
+      days: days.length,
+      dayH: days.length ? Math.round(days[7].getBoundingClientRect().height) : 0,
+      todayBadge: today?.querySelector('.cal-today-badge')?.textContent || null,
+      bannerVisible: banner ? !banner.hidden : false,
+      bannerText: banner?.textContent || '',
+    };
+  });
+  check('regresión: calendario mensual renderiza', cal.days > 27 && (cal.month || '').length > 3, `${cal.month} ${cal.days} días`);
+  check('D-06: celdas compactas (≤ 60 px de alto)', cal.dayH > 0 && cal.dayH <= 60, `${cal.dayH}px`);
+  check('D-06: hoy lleva etiqueta "Hoy"', cal.todayBadge === 'Hoy', `${cal.todayBadge} (mes: ${cal.month})`);
+  check('D-06: banner de mes completo en diciembre', cal.bannerVisible && cal.bannerText.includes('durante todo diciembre'), cal.bannerText.slice(0, 120));
+  const evDay = await page.$('[data-calendar-grid] .cal-day--event');
+  if (evDay) {
+    await evDay.click();
+    await page.waitForTimeout(400);
+    const evShown = await page.evaluate(() => document.querySelector('[data-calendar-events]')?.textContent.length > 5);
+    check('regresión: tocar un día con hito muestra el detalle', evShown);
+  } else {
+    check('regresión: tocar un día con hito muestra el detalle', false, 'sin días con evento en el mes actual');
+  }
+
+  // Autoridades 14/14 (regresión).
+  await page.goto(BASE + '/instituto/', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(800);
+  const authCount = await page.evaluate(() => document.querySelectorAll('article.info-card strong').length);
+  const logoInst = await page.evaluate(() => {
+    const imgs = [...document.querySelectorAll('img[src*="logo-oficial"]')].map((i) => Math.round(i.getBoundingClientRect().width));
+    return imgs;
+  });
+  check('regresión: autoridades 14/14', authCount === 14, `${authCount}`);
+  check('P1-02: logo en /instituto/ ≤ 99 px', logoInst.every((w) => w <= 99), JSON.stringify(logoInst));
+
+  // Citas sin controles + rotación (regresión).
+  await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(1500);
+  const q0 = await page.textContent('[data-quote="0"] blockquote p');
+  const qCtrls = await page.$$('[data-quotes-prev], [data-quotes-next], [data-quotes-pause], [data-quotes-dot]');
+  check('regresión: citas SIN controles', qCtrls.length === 0, `${qCtrls.length}`);
+  await page.waitForTimeout(9500);
+  const q1vis = await page.$eval('[data-quote="1"]', (el) => !el.hidden);
+  const q1 = await page.textContent('[data-quote="1"] blockquote p');
+  check('regresión: citas rotan SOLAS cada 8 s', q1vis && q0 !== q1, `${(q0 || '').slice(0, 25)} → ${(q1 || '').slice(0, 25)}`);
+
+  // P2-10: evidencia curl (la verificación manual con sesión queda pendiente).
+  const fb = await fetch('https://www.facebook.com/groups/806336312774736', { redirect: 'manual' }).then((r) => r.status).catch(() => 0);
+  const gm = await fetch('https://www.google.com/maps/search/?api=1&query=-34.708381%2C-58.280152', { redirect: 'follow' }).then((r) => r.status).catch(() => 0);
+  check('P2-10: Facebook grupo responde (302 login / 200)', fb === 302 || fb === 200, `${fb}`);
+  check('P2-10: Google Maps pin responde (200, o 403 anti-bot)', gm === 200 || gm === 403, `${gm} (403 = bloqueo anti-bot de Google al fetch sin sesión, no un enlace roto)`);
+  console.log('NOTE P2-10: la verificación manual con sesión (abrir el grupo y el pin) queda pendiente para el agente principal.');
+
+  // Sin marquesina / sin ClientRouter (regresión, grep sobre dist).
+  const distHtml = fs.readdirSync('dist', { recursive: true }).filter((f) => String(f).endsWith('.html'));
+  let marquee = 0, router = 0;
+  for (const f of distHtml) {
+    const s = fs.readFileSync(`dist/${f}`, 'utf8');
+    if (/<marquee/i.test(s)) marquee++;
+    if (/ClientRouter/i.test(s)) router++;
+  }
+  check(`regresión: sin marquesina en ${distHtml.length} páginas`, marquee === 0, `${marquee}`);
+  check(`regresión: sin ClientRouter en ${distHtml.length} páginas`, router === 0, `${router}`);
+  await page.close();
+
+  // ---------- 404 ----------
+  const p404 = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  watch(p404, '404');
+  const r404 = await p404.goto(BASE + '/ruta-que-no-existe-xyz/', { waitUntil: 'domcontentloaded' });
+  await p404.waitForTimeout(800);
+  const h1_404 = await p404.$eval('h1', (el) => el.textContent).catch(() => null);
+  check('P2-01: la 404 tiene H1 y responde 404', r404.status() === 404 && h1_404 === 'Esta página no existe.', `${r404.status()} h1=${h1_404}`);
+  noteKnown('P2-07: la propia 404 loguea su 404 en consola (artefacto esperado, fuera del gate §8.2).');
+  await p404.close();
+
+  // ---------- CONTACTO / MAPA (D-08, D-09) ----------
+  const pmap = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  watch(pmap, 'contacto');
+  // Retrasar el iframe 3 s: el mapa estático debe estar visible desde el inicio.
+  await pmap.route('**/export/embed.html*', async (route) => {
+    await new Promise((r) => setTimeout(r, 3000));
+    await route.continue();
+  });
+  await pmap.goto(BASE + '/contacto/', { waitUntil: 'domcontentloaded' });
+  await pmap.waitForTimeout(1500);
+  const mapStatic = await pmap.evaluate(() => {
+    const el = document.querySelector('[data-map-static]');
+    const img = el?.querySelector('img');
+    return el ? { visible: el.getBoundingClientRect().height > 0, imgOk: img?.complete && img.naturalWidth > 0, text: el.textContent.trim().slice(0, 80) } : null;
+  });
+  check('D-08: mapa estático visible a 1,5 s (con iframe retrasado)', mapStatic?.visible === true && mapStatic.imgOk === true, JSON.stringify(mapStatic));
+  check('D-08: placeholder con dirección y enlace a OSM', (mapStatic?.text || '').includes('Crámer 471') && (mapStatic?.text || '').includes('OpenStreetMap'), mapStatic?.text);
+  await pmap.waitForTimeout(4500);
+  // v1.3.0 (A-03): el placeholder se retira SOLO si el iframe cargó de
+  // verdad. En la VM OSM no responde: el fetch de sonda falla, el iframe
+  // se elimina y el estático queda. En producción OSM responde: el iframe
+  // carga y el estático se retira. El check acepta ambos estados
+  // coherentes, no el estado roto (estático borrado con iframe fallido).
+  const mapFinal = await pmap.evaluate(() => {
+    const st = document.querySelector('[data-map-static]');
+    const fr = document.querySelector('.map-frame iframe');
+    return { staticGone: st === null, iframeSrc: fr ? (fr.getAttribute('src') || '') : null };
+  });
+  check('D-08/v1.3 A-03: placeholder se retira solo si el iframe cargó; si OSM falla, queda el estático', (mapFinal.staticGone && (mapFinal.iframeSrc || '').includes('openstreetmap')) || (!mapFinal.staticGone && mapFinal.iframeSrc === null), JSON.stringify(mapFinal));
+  await pmap.click('[data-map-pin]');
+  await pmap.waitForTimeout(400);
+  const popupVis = await pmap.evaluate(() => !document.querySelector('[data-map-popup]').hidden);
+  check('regresión: pin del mapa abre el popup', popupVis);
+  const iframeLoading = await pmap.evaluate(() => document.querySelector('.map-frame iframe')?.getAttribute('loading') ?? 'sin-iframe');
+  check('D-08: iframe del mapa SIN lazy (eager)', iframeLoading === null || iframeLoading === 'sin-iframe', `loading=${iframeLoading}`);
+  // D-09: tarjetas de contacto con alturas parejas.
+  const cardHs = await pmap.evaluate(() => [...document.querySelectorAll('.info-grid .info-card')].map((c) => Math.round(c.getBoundingClientRect().height)));
+  check('D-09: tarjetas de contacto parejas (máx-mín < 80 px)', Math.max(...cardHs) - Math.min(...cardHs) < 80, JSON.stringify(cardHs));
+  noteKnown('P2-06: warnings WebGL del iframe OSM (tercero) registrados como conocidos, fuera del gate §8.2.');
+  await pmap.close();
+
+  // ---------- MÓVIL 390 ----------
+  const mob = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await mob.addInitScript(() => {
+    window.__lcp = [];
+    try {
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) window.__lcp.push({ t: Math.round(e.startTime), el: e.element?.tagName });
+      }).observe({ type: 'largest-contentful-paint', buffered: true });
+    } catch {}
+  });
+  watch(mob, 'mobile-home');
+  await mob.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await mob.waitForTimeout(2500);
+  // P0-02 móvil: SD 720, 0 descargas 4K.
+  const vMob = await videoInfo(mob);
+  check('P0-02 móvil: currentSrc = hero-inst-sd-1.mp4', (vMob?.currentSrc || '').includes('hero-inst-sd-1.mp4'), vMob?.currentSrc);
+  const vMobH = await mob.evaluate(() => { const v = document.querySelector('[data-hero-video]'); return { w: v.videoWidth, h: v.videoHeight }; });
+  check('P0-02 móvil: toma SD 1280×720 (no 4K)', vMobH.w === 1280 && vMobH.h === 720, `${vMobH.w}×${vMobH.h}`);
+  check('P0-02 móvil: 0 descargas hero-inst-hd-* (móvil usa SD)', vMob?.downloadedHd.length === 0, JSON.stringify(vMob?.downloadedHd));
+  check('P0-02 móvil: 0 descargas hero-inst-4k-* (4K eliminado)', vMob?.downloaded4k.length === 0, JSON.stringify(vMob?.downloaded4k));
+  check('P0-02 móvil: toma SD descargada', vMob?.downloadedSd.length === 1, JSON.stringify(vMob?.downloadedSd));
+  // P1-08: peso carga fresca móvil.
+  const bytesMob = await transferBytes(mob);
+  check('P1-08: carga fresca móvil ≤ 4,5 MB', bytesMob <= 4.5 * 1024 * 1024, `${(bytesMob / 1048576).toFixed(2)} MB`);
+  // P1-07 + P2-09 móvil.
+  const heroMob = await mob.evaluate(() => {
+    const h = document.querySelector('.hero--future').getBoundingClientRect();
+    const v = document.querySelector('[data-hero-video]').getBoundingClientRect();
+    const g = document.querySelector('.hero-giant').getBoundingClientRect();
+    const label = document.querySelector('.countdown-label');
+    return { heroH: Math.round(h.height), videoTop: Math.round(v.top), videoH: Math.round(v.height),
+      giant: { l: Math.round(g.left), r: Math.round(g.right), t: Math.round(g.top), b: Math.round(g.bottom) },
+      hero: { l: Math.round(h.left), r: Math.round(h.right), t: Math.round(h.top), b: Math.round(h.bottom) },
+      vh: window.innerHeight, iw: window.innerWidth,
+      labelVisible: label ? getComputedStyle(label).display !== 'none' : false };
+  });
+  check('D-02 móvil: "24" íntegro DENTRO del hero', heroMob.giant.l >= heroMob.hero.l && heroMob.giant.r <= heroMob.hero.r && heroMob.giant.t >= heroMob.hero.t && heroMob.giant.b <= heroMob.hero.b, JSON.stringify(heroMob.giant));
+  check('D-05 móvil: video de 300 px', heroMob.videoH === 300, `h=${heroMob.videoH}`);
+  // v1.3.0 (V-04): en móvil el video YA entra en el primer viewport al
+  // cargar (antes top 1295 px, bajo el pliegue): reproduce sin scrollear.
+  check('v1.2 móvil: video dentro del primer viewport al cargar', heroMob.videoTop < heroMob.vh, `top=${heroMob.videoTop} vh=${heroMob.vh}`);
+  check('v1.2 móvil: video con >=100 px visibles al cargar (antes 0)', heroMob.vh - heroMob.videoTop >= 100, `visibles=${heroMob.vh - heroMob.videoTop}px top=${heroMob.videoTop}`);
+  const mobPlaying = await mob.evaluate(() => { const v = document.querySelector('[data-hero-video]'); const r = v.getBoundingClientRect(); return { t: v.currentTime, paused: v.paused, inView: r.top >= 0 && r.top < window.innerHeight }; });
+  check('v1.2 móvil: video reproduce al cargar, sin scroll', mobPlaying.t > 0 && !mobPlaying.paused && mobPlaying.inView, JSON.stringify(mobPlaying));
+  check('D-07 móvil: etiqueta de la cuenta regresiva visible (no oculta)', heroMob.labelVisible);
+  // LCP texto.
+  const lcpList = await mob.evaluate(() => window.__lcp || []);
+  const lcp = lcpList.length ? lcpList[lcpList.length - 1].t : -1;
+  check('P1-08: LCP ≤ 2,5 s', lcp >= 0 && lcp <= 2500, `LCP=${lcp} ms ${JSON.stringify(lcpList)}`);
+
+  // P0-01 menú móvil.
+  await mob.click('[data-menu-toggle]');
+  await mob.waitForTimeout(500);
+  const menu = await mob.evaluate(() => {
+    const panel = document.querySelector('[data-mobile-panel]');
+    const r = panel.getBoundingClientRect();
+    const links = [...panel.querySelectorAll('a')].map((a) => {
+      const b = a.getBoundingClientRect();
+      return { top: Math.round(b.top), h: Math.round(b.height), text: a.textContent.trim().slice(0, 20) };
+    });
+    const tops = links.map((l) => l.top);
+    const bodyOverflow = document.body.style.overflow;
+    const headerBottom = Math.round(document.querySelector('[data-header]').getBoundingClientRect().bottom);
+    return { open: panel.dataset.open, aria: document.querySelector('[data-menu-toggle]').getAttribute('aria-expanded'), top: Math.round(r.top), bottom: Math.round(r.bottom), vh: window.innerHeight, links, distinctTops: new Set(tops).size === tops.length, bodyOverflow, headerBottom };
+  });
+  check('P0-01: menú abre (aria-expanded true)', menu.open === 'true' && menu.aria === 'true');
+  check('P0-01: un enlace por línea (tops distintos)', menu.distinctTops, JSON.stringify(menu.links.map((l) => l.top)));
+  check('P0-01: área táctil ≥ 44 px por enlace', menu.links.every((l) => l.h >= 44), JSON.stringify(menu.links.map((l) => l.h)));
+  check('P0-01: panel cubre el viewport (empieza bajo la cabecera)', Math.abs(menu.top - menu.headerBottom) <= 1 && menu.bottom >= menu.vh - 10, `top=${menu.top} headerBottom=${menu.headerBottom} bottom=${menu.bottom} vh=${menu.vh}`);
+  check('P0-01: body con scroll bloqueado al abrir', menu.bodyOverflow === 'hidden', menu.bodyOverflow);
+  // Scroll interno: el último enlace es alcanzable.
+  const lastLink = await mob.evaluate(() => {
+    const links = [...document.querySelectorAll('[data-mobile-panel] a')];
+    const last = links[links.length - 1];
+    last.scrollIntoView({ block: 'end' });
+    const b = last.getBoundingClientRect();
+    return { top: Math.round(b.top), bottom: Math.round(b.bottom), vh: window.innerHeight };
+  });
+  check('P0-01: último enlace alcanzable por scroll interno', lastLink.bottom <= lastLink.vh && lastLink.top >= 0, JSON.stringify(lastLink));
+  await mob.keyboard.press('Escape');
+  await mob.waitForTimeout(400);
+  const menuClosed = await mob.evaluate(() => ({
+    open: document.querySelector('[data-mobile-panel]').dataset.open,
+    aria: document.querySelector('[data-menu-toggle]').getAttribute('aria-expanded'),
+    bodyOverflow: document.body.style.overflow,
+  }));
+  check('P0-01: Escape cierra y restaura scroll', menuClosed.open === 'false' && menuClosed.aria === 'false' && menuClosed.bodyOverflow === '', JSON.stringify(menuClosed));
+  // Toque en un enlace navega.
+  await mob.click('[data-menu-toggle]');
+  await mob.waitForTimeout(400);
+  await mob.tap('[data-mobile-panel] a[href="/carreras/"]');
+  await mob.waitForTimeout(1000);
+  check('P0-01: toque en enlace navega a /carreras/', mob.url().includes('/carreras/'), mob.url());
+
+  // P1-03 móvil: tabla scrollea dentro de su contenedor, sin overflow del documento.
+  await mob.goto(BASE + '/carreras/', { waitUntil: 'domcontentloaded' });
+  await mob.waitForTimeout(1000);
+  await mob.check('[data-compare="educacion-inicial"]');
+  await mob.check('[data-compare="matematica"]');
+  await mob.waitForTimeout(400);
+  const cmpMob = await mob.evaluate(() => ({
+    wrapScroll: document.querySelector('[data-compare-table]').scrollWidth,
+    wrapClient: document.querySelector('[data-compare-table]').clientWidth,
+    docScroll: document.documentElement.scrollWidth,
+    iw: window.innerWidth,
+  }));
+  check('P1-03 móvil: tabla scrollea dentro de su contenedor', cmpMob.wrapScroll > cmpMob.wrapClient, `scroll=${cmpMob.wrapScroll} client=${cmpMob.wrapClient}`);
+  check('P1-03 móvil: sin overflow del documento', cmpMob.docScroll <= cmpMob.iw, `scrollWidth=${cmpMob.docScroll}`);
+
+  // P2-02 móvil: hitos visibles sin scroll horizontal.
+  await mob.goto(BASE + '/calendario/', { waitUntil: 'domcontentloaded' });
+  await mob.waitForTimeout(900);
+  const ms = await mob.evaluate(() => {
+    const wrap = document.querySelector('.milestone-table-wrap');
+    const rows = [...document.querySelectorAll('.milestone-table tbody tr')].slice(0, 3).map((tr) => {
+      const tds = [...tr.querySelectorAll('td')].map((td) => ({ label: td.getAttribute('data-label'), text: td.textContent.trim().slice(0, 25), right: Math.round(td.getBoundingClientRect().right) }));
+      return tds;
+    });
+    return { wrapScroll: wrap.scrollWidth, iw: window.innerWidth, rows };
+  });
+  check('P2-02: Hito/Inicio/Fin/Detalle visibles sin scroll horizontal', ms.wrapScroll <= ms.iw && ms.rows.every((r) => r.length === 3 && r.every((c) => c.right <= ms.iw)), JSON.stringify(ms.rows[0]));
+  // Buscador de hitos sigue filtrando.
+  await mob.fill('[data-milestone-search]', 'mesas');
+  await mob.waitForTimeout(400);
+  const msFilt = await mob.evaluate(() => [...document.querySelectorAll('[data-milestone-name]')].filter((r) => !r.hidden).length);
+  check('P2-02: buscador de hitos sigue filtrando', msFilt >= 1, `${msFilt} visibles`);
+
+  // P2-11: placeholders completos en 390 (medidos en su página).
+  for (const [url, sel, expected] of [
+    ['/', '[data-career-search]', 'Buscar carrera… (ej.: sistemas)'],
+    ['/calendario/', '[data-milestone-search]', 'Buscar hito… (ej.: mesas, receso)'],
+    ['/carreras/', '[data-career-search]', 'Buscar carrera… (ej.: matemática, inglés)'],
+  ]) {
+    await mob.goto(BASE + url, { waitUntil: 'domcontentloaded' });
+    await mob.waitForTimeout(600);
+    const got = await mob.evaluate((s) => {
+      const input = document.querySelector(s);
+      return { ph: input?.getAttribute('placeholder'), scrollW: input?.scrollWidth, clientW: input?.clientWidth };
+    }, sel);
+    check(`P2-11: placeholder completo en ${url}`, got.ph === expected && got.scrollW <= got.clientW + 1, `${got.ph} scrollW=${got.scrollW} clientW=${got.clientW}`);
+  }
+
+  // P2-12 móvil: skeleton visible pre-scroll + 8 imágenes tras scroll + CLS.
+  await mob.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await mob.waitForTimeout(1500);
+  const clsBefore = await mob.evaluate(() => {
+    const el = document.querySelector('.career-card-photo');
+    const cs = getComputedStyle(el);
+    return { neutral: cs.backgroundColor === 'rgb(238, 241, 242)' || cs.backgroundColor === 'rgb(15, 47, 82)' || cs.backgroundImage.includes('gradient') };
+  });
+  check('P2-12 móvil: skeleton neutro visible sin scroll', clsBefore.neutral);
+  await mob.evaluate(async () => {
+    await new Promise((resolve) => {
+      let y = 0;
+      const step = () => { y += 400; window.scrollTo(0, y); if (y < document.body.scrollHeight) setTimeout(step, 120); else resolve(); };
+      step();
+    });
+  });
+  await mob.waitForTimeout(1500);
+  const imgsLoaded = await mob.evaluate(() => [...document.querySelectorAll('.career-card-photo img')].filter((i) => i.complete && i.naturalWidth > 0).length);
+  check(`P2-12 móvil: las ${IMAGE_COUNT} imágenes cargan tras scroll`, imgsLoaded === IMAGE_COUNT, `${imgsLoaded}/${IMAGE_COUNT}`);
+  const cls = await mob.evaluate(() => {
+    const entries = performance.getEntriesByType('layout-shift').filter((e) => !e.hadRecentInput);
+    return entries.reduce((a, e) => a + e.value, 0);
+  });
+  check('P2-12: CLS ≤ 0,1', cls <= 0.1, `CLS=${cls.toFixed(3)}`);
+
+  // Overflow 390 en todas las rutas.
+  let overflowRoutes = [];
+  for (const r of ROUTES_200) {
+    await mob.goto(BASE + r, { waitUntil: 'domcontentloaded' });
+    await mob.waitForTimeout(500);
+    const sw = await mob.evaluate(() => document.documentElement.scrollWidth);
+    if (sw > 390) overflowRoutes.push(`${r}:${sw}`);
+  }
+  check('regresión: 0 overflow horizontal en 390 (23 rutas)', overflowRoutes.length === 0, overflowRoutes.join(' '));
+
+  // D-13: contraste AA medido por script (color computado vs fondo real).
+  await mob.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await mob.waitForTimeout(800);
+  const contrast = await mob.evaluate(() => {
+    const lum = (rgb) => {
+      const m = rgb.match(/\d+(\.\d+)?/g).map(Number);
+      const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+      return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]);
+    };
+    const ratio = (a, b) => {
+      const l1 = lum(a), l2 = lum(b);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+    const bgOf = (el) => {
+      // v1.1.0: el hero y la sección de carreras son navy con gradiente
+      // (backgroundColor computado = transparente); el fondo real es navy.
+      if (el.closest('.hero--future')) return 'rgb(7, 27, 49)';
+      if (el.closest('.careers-section--dark')) return 'rgb(8, 31, 56)';
+      let n = el;
+      while (n) {
+        const bg = getComputedStyle(n).backgroundColor;
+        if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') return bg;
+        n = n.parentElement;
+      }
+      return 'rgb(247, 248, 250)';
+    };
+    const out = {};
+    const pairs = [
+      ['lead', '.hero-lead'], ['desc', '.career-card-desc'], ['muted', '.news-card .muted'],
+      ['caption', '.hero-photo figcaption'], ['footer', '.footer-bottom span'],
+      ['hint', '.finder-count'], ['cite', '.quotes-item cite span'], ['meta', '.career-card-meta'],
+    ];
+    for (const [name, sel] of pairs) {
+      const el = document.querySelector(sel);
+      if (!el) { out[name] = null; continue; }
+      out[name] = Number(ratio(getComputedStyle(el).color, bgOf(el)).toFixed(2));
+    }
+    return out;
+  });
+  const badContrast = Object.entries(contrast).filter(([, v]) => v === null || v < 4.5);
+  check('D-13: contraste AA ≥ 4,5:1 en 8 pares texto/fondo medidos', badContrast.length === 0, JSON.stringify(contrast));
+
+  // Sin JS: contenido visible, póster, sin controles de comparación.
+  const nojs = await browser.newPage({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
+  await nojs.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await nojs.waitForTimeout(1200);
+  // La descarga del mp4 arranca al parsear (<source> en el HTML), pero la
+  // entrada de performance puede tardar bajo carga: esperar a verla (5 s)
+  // en vez de una foto fija a 1,2 s (run 2: mp4=0 con currentSrc ya puesto).
+  try {
+    await nojs.waitForFunction(() => performance.getEntriesByType('resource').some((r) => r.name.includes('.mp4')), { timeout: 5000 });
+  } catch { /* el check de abajo reporta mp4=0 */ }
+  const nojsChecks = await nojs.evaluate(() => {
+    const sections = [...document.querySelectorAll('main section')].filter((s) => s.getBoundingClientRect().height > 0).length;
+    const video = document.querySelector('[data-hero-video]');
+    const res = performance.getEntriesByType('resource').map((r) => r.name);
+    return {
+      sections,
+      poster: video?.getAttribute('poster') || '',
+      videoSrc: video?.currentSrc || video?.getAttribute('src') || '',
+      mp4: res.filter((u) => u.includes('.mp4')).length,
+      compareControls: document.querySelectorAll('.compare-toggle, [data-compare-add]').length,
+      compareVisible: [...document.querySelectorAll('.compare-toggle, [data-compare-add]')].filter((el) => el.offsetParent !== null).length,
+    };
+  });
+  check('sin JS: 10/10 secciones visibles en home', nojsChecks.sections >= 10, `${nojsChecks.sections}`);
+  check('sin JS: póster presente y el video descarga desde el HTML (<source>)', nojsChecks.poster.includes('instituto-exterior') && nojsChecks.mp4 >= 1 && !!nojsChecks.videoSrc, `poster=${nojsChecks.poster} mp4=${nojsChecks.mp4} src=${nojsChecks.videoSrc}`);
+  check('sin JS: sin controles de comparación visibles', nojsChecks.compareVisible === 0, `visibles=${nojsChecks.compareVisible} totales=${nojsChecks.compareControls}`);
+  await nojs.goto(BASE + '/carreras/', { waitUntil: 'domcontentloaded' });
+  await nojs.waitForTimeout(800);
+  const nojsIdx = await nojs.evaluate(() => [...document.querySelectorAll('.compare-toggle')].filter((el) => el.offsetParent !== null).length);
+  check('sin JS: checkboxes de comparación ocultos en /carreras/', nojsIdx === 0, `visibles=${nojsIdx}`);
+  await nojs.goto(BASE + '/carreras/analisis-de-sistemas/', { waitUntil: 'domcontentloaded' });
+  await nojs.waitForTimeout(800);
+  const nojsFicha = await nojs.evaluate(() => ({
+    planDownloadVisible: getComputedStyle(document.querySelector('.plan-download')).opacity === '1',
+    allPanels: [...document.querySelectorAll('[data-panel]')].every((p) => !p.hidden),
+    verTodas: !!document.querySelector('#comparador a[href="/carreras/"]'),
+  }));
+  check('sin JS: ficha con plan visible, todos los años y enlace a carreras', nojsFicha.planDownloadVisible && nojsFicha.allPanels && nojsFicha.verTodas, JSON.stringify(nojsFicha));
+  await nojs.close();
+  await mob.close();
+
+  // ---------- SLOW 4G: home muestra título/CTAs/póster ≤ 3 s y load dispara ----------
+  const slow = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const cdp = await slow.context().newCDPSession(slow);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 400, downloadThroughput: (400 * 1024) / 8, uploadThroughput: (400 * 1024) / 8 });
+  const t0 = Date.now();
+  await slow.goto(BASE + '/', { waitUntil: 'commit' });
+  await slow.waitForTimeout(3000);
+  const slow3s = await slow.evaluate(() => {
+    const h1 = document.querySelector('.hero h1');
+    const h1r = h1?.getBoundingClientRect();
+    const cta = document.querySelector('.hero-actions .button');
+    const v = document.querySelector('[data-hero-video]');
+    return {
+      h1Visible: h1r && h1r.height > 0,
+      ctaVisible: !!cta && cta.getBoundingClientRect().height > 0,
+      poster: v?.getAttribute('poster') || '',
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+    };
+  });
+  check('P1-08 Slow 4G: título + CTAs + póster visibles a los 3 s', slow3s.h1Visible && slow3s.ctaVisible && slow3s.poster.includes('instituto-exterior'), JSON.stringify(slow3s));
+  check('regresión: FOUC 0 en Slow 4G (fondo papel desde el inicio)', slow3s.bodyBg === 'rgb(233, 242, 250)', slow3s.bodyBg);
+  let loaded = false;
+  for (let i = 0; i < 30; i++) {
+    loaded = await slow.evaluate(() => document.readyState === 'complete');
+    if (loaded) break;
+    await slow.waitForTimeout(1000);
+  }
+  check('P1-08 Slow 4G: evento load disparado', loaded, `${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  await slow.close();
+
+
+  // ---------- v1.1.0 — FUTURISTA (sistema/03-diseno/diseno-v100.md) ----------
+  const v1p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  watch(v1p, 'v100');
+  await v1p.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await v1p.waitForTimeout(2500);
+  const lum = (rgb) => {
+    const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (fg, bg) => {
+    const parse = (s) => s.replace(/[rgba()]/g, '').split(',').slice(0, 3).map(Number);
+    const l1 = lum(parse(fg)), l2 = lum(parse(bg));
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  };
+  const v100 = await v1p.evaluate(() => {
+    const cs = (sel, prop) => { const el = document.querySelector(sel); return el ? getComputedStyle(el)[prop] : ''; };
+    const hero = document.querySelector('.hero--future');
+    const card = document.querySelector('.careers-section--dark .career-card');
+    const canvas = document.querySelector('[data-hero-canvas]');
+    let canvasDrawn = false;
+    if (canvas && canvas.width > 0) {
+      const c = canvas.getContext('2d');
+      const d = c.getImageData(0, 0, canvas.width, canvas.height).data;
+      for (let i = 3; i < d.length; i += 400) { if (d[i] > 0) { canvasDrawn = true; break; } }
+    }
+    return {
+      heroBg: cs('.hero--future', 'backgroundImage'),
+      aurora: !!document.querySelector('.hero-aurora'),
+      auroraAnim: cs('.aurora-blob--a', 'animationName'),
+      canvasDrawn,
+      cardBg: card ? getComputedStyle(card).backgroundColor : '',
+      cardBackdrop: card ? getComputedStyle(card).backdropFilter : '',
+      sectionBg: cs('.careers-section--dark', 'backgroundColor'),
+      leadColor: cs('.hero--future .hero-lead', 'color'),
+      leadBg: 'rgb(7, 27, 49)',
+      metaColor: cs('.careers-section--dark .career-card-meta', 'color'),
+      descColor: cs('.careers-section--dark .career-card-desc', 'color'),
+      areaColor: cs('.careers-section--dark .career-area', 'color'),
+      figColor: cs('.hero--future .hero-photo figcaption', 'color'),
+      indexColor: cs('.careers-section--dark .career-index', 'color'),
+      labelColor: cs('.hero--future .countdown-label', 'color'),
+      h1emColor: cs('.hero--future h1 em', 'color'),
+      fillGlow: cs('[data-timeline-fill]', 'boxShadow'),
+    };
+  });
+  check('v1.0 hero oscuro: fondo navy con gradiente', v100.heroBg.includes('linear-gradient'), v100.heroBg.slice(0, 80));
+  check('v1.0 aurora presente y animada', v100.aurora && v100.auroraAnim !== 'none', v100.auroraAnim);
+  check('v1.0 canvas dibujado sobre el hero oscuro', v100.canvasDrawn);
+  check('v1.0 sección carreras oscura (rgb 8,31,56)', v100.sectionBg === 'rgb(8, 31, 56)', v100.sectionBg);
+  check('v1.0 tarjeta glass: fondo rgba(255,255,255,.055)', v100.cardBg.replace(/\s/g, '') === 'rgba(255,255,255,0.055)', v100.cardBg);
+  check('v1.0 tarjeta glass: backdrop blur', /blur\(10px\)/.test(v100.cardBackdrop), v100.cardBackdrop);
+  check('v1.0 timeline con glow', v100.fillGlow.includes('75, 154, 210'), v100.fillGlow.slice(0, 60));
+  // Contraste AA (≥4,5:1) medido sobre los pares reales del diseño §5.
+  const pairs = [
+    ['lead #e6eef6 / navy', v100.leadColor, v100.leadBg],
+    ['meta #8ec8f0 / navy', v100.metaColor, v100.leadBg],
+    ['desc #d6e4ef / navy 081f38', v100.descColor, 'rgb(8, 31, 56)'],
+    ['área #b9cfe3 / navy 081f38', v100.areaColor, 'rgb(8, 31, 56)'],
+    ['figcaption #c3d6e6 / navy', v100.figColor, v100.leadBg],
+    ['índice ámbar / navy 081f38', v100.indexColor, 'rgb(8, 31, 56)'],
+    ['countdown-label / navy', v100.labelColor, v100.leadBg],
+    ['h1 em #8ec8f0 / navy', v100.h1emColor, v100.leadBg],
+  ];
+  pairs.forEach(([name, fg, bg]) => {
+    const r = ratio(fg, bg);
+    check(`v1.0 contraste AA ${name}`, r >= 4.5, `${r.toFixed(2)}:1`);
+  });
+  // Tilt 3D en tarjeta + botón magnético (puntero fino, desktop).
+  // La tarjeta está bajo el pliegue: hay que scrollear hasta ella, si no
+  // el mouse nunca la toca (fue la causa del fallo inicial de este check).
+  await v1p.locator('.careers-section--dark .career-card').first().scrollIntoViewIfNeeded();
+  await v1p.waitForTimeout(400);
+  const cardBox = await v1p.locator('.careers-section--dark .career-card').first().boundingBox();
+  if (cardBox) {
+    await v1p.mouse.move(cardBox.x + cardBox.width / 2, cardBox.y + cardBox.height / 2, { steps: 5 });
+    await v1p.waitForTimeout(300);
+    const tilt = await v1p.evaluate(() => document.querySelector('.careers-section--dark .career-card').style.transform);
+    check('v1.0 tilt 3D en tarjeta al hover', /rotateX\(|rotateY\(/.test(tilt), tilt);
+    await v1p.mouse.move(cardBox.x + 5, cardBox.y + 5);
+  }
+  // Volver arriba: el botón del hero quedó fuera de vista tras el scroll
+  // a las tarjetas (misma causa que el fallo anterior del tilt).
+  await v1p.evaluate(() => window.scrollTo(0, 0));
+  await v1p.waitForTimeout(400);
+  const btnBox = await v1p.locator('.hero-actions .button').first().boundingBox();
+  if (btnBox) {
+    await v1p.mouse.move(btnBox.x + btnBox.width * 0.9, btnBox.y + btnBox.height / 2, { steps: 5 });
+    await v1p.waitForTimeout(300);
+    const mag = await v1p.evaluate(() => document.querySelector('.hero-actions .button').style.transform);
+    check('v1.0 botón magnético al hover', /translate\(/.test(mag), mag);
+  }
+
+  await v1p.close();
+
+
+  // ---------- v1.1.0 — IMAGEN/VIDEO, TIPOGRAFÍA, BOTONES, SELECCIÓN ----------
+  // `page` (desktop) se cerró en la línea 474: esta sección usa página propia.
+  const p110 = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  watch(p110, 'v110');
+  await p110.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await p110.waitForTimeout(2500);
+  const SCALE = [12, 14, 16, 20, 24, 32, 48, 64];
+  const nearStep = (px) => SCALE.some((s) => Math.abs(px - s) <= 1);
+  const betweenSteps = (px) => px >= 12 && px <= 64 && SCALE.some((s, i) => i + 1 < SCALE.length && px > SCALE[i] && px < SCALE[i + 1]);
+  const lum2 = (rgb) => {
+    const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio2 = (fg, bg) => {
+    const p = (s) => s.replace(/[rgba()]/g, '').split(',').slice(0, 3).map(Number);
+    const l1 = lum2(p(fg)), l2 = lum2(p(bg));
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  };
+
+  // (1) Imagen principal nueva + videos: fuentes, póster, etiqueta, 200.
+  const heroMedia = await p110.evaluate(async () => {
+    const v = document.querySelector('[data-hero-video]');
+    const img = v?.querySelector('img');
+    const poster = new Image();
+    poster.src = v?.getAttribute('poster') || '';
+    await poster.decode().catch(() => {});
+    const fb = new Image();
+    fb.src = img?.getAttribute('src') || '';
+    await fb.decode().catch(() => {});
+    const head = async (u) => { try { const r = await fetch(u, { method: 'HEAD' }); return r.status; } catch { return 0; } };
+    return {
+      poster: v?.getAttribute('poster') || '',
+      posterW: poster.naturalWidth, posterH: poster.naturalHeight,
+      sources: (v?.dataset.heroSources || '').split('|'),
+      sourcesSd: (v?.dataset.heroSourcesSd || '').split('|'),
+      caption: document.querySelector('.hero-photo figcaption')?.textContent || '',
+      fallbackAlt: img?.getAttribute('alt') || '',
+      imgSrc: img?.getAttribute('src') || '', imgW: fb.naturalWidth, imgH: fb.naturalHeight,
+      stHd1: await head('/assets/hero/hero-inst-hd-1.mp4'),
+      stHd2: await head('/assets/hero/hero-inst-hd-2.mp4'),
+      stHd3: await head('/assets/hero/hero-inst-hd-3.mp4'),
+      stSd1: await head('/assets/hero/hero-inst-sd-1.mp4'),
+      stSd2: await head('/assets/hero/hero-inst-sd-2.mp4'),
+      stSd3: await head('/assets/hero/hero-inst-sd-3.mp4'),
+      stOld1: await head('/assets/hero/hero-inst-4k-1.mp4'),
+      stOldBib: await head('/assets/hero/hero-biblioteca.mp4'),
+    };
+  });
+  check('v1.1 imagen principal: póster instituto-exterior-poster.jpg 1280×720', heroMedia.poster.includes('instituto-exterior-poster.jpg') && heroMedia.posterW === 1280 && heroMedia.posterH === 720, `${heroMedia.poster} ${heroMedia.posterW}×${heroMedia.posterH}`);
+  // v1.1.0 (run 4): el respaldo era el webp de 1 MB y el navegador lo
+  // descargaba aunque el video reprodujera: en Slow 4G demoraba el load
+  // más de 30 s. Ahora es el póster jpg, que ya se descarga como póster
+  // (misma URL = caché, 0 bytes extra). La imagen principal en alta
+  // resolución sigue siendo instituto-exterior.webp (2048×1152, máster
+  // del póster y de las tomas).
+  check('v1.1 imagen principal: respaldo <img> póster jpg 1280×720', heroMedia.imgSrc.includes('instituto-exterior-poster.jpg') && heroMedia.imgW === 1280 && heroMedia.imgH === 720, `${heroMedia.imgSrc} ${heroMedia.imgW}×${heroMedia.imgH}`);
+  check('v1.2 video: 3 tomas HD hero-inst-hd-1/2/3 (1080p, no 4K)', heroMedia.sources.length === 3 && heroMedia.sources.every((s) => s.includes('hero-inst-hd-')), JSON.stringify(heroMedia.sources));
+  check('v1.2 video: 3 tomas SD hero-inst-sd-1/2/3 (rotan también en móvil)', heroMedia.sourcesSd.length === 3 && heroMedia.sourcesSd.every((s) => s.includes('hero-inst-sd-')), JSON.stringify(heroMedia.sourcesSd));
+  check('v1.2 video: 6 tomas 200 (3 HD + 3 SD)', [heroMedia.stHd1, heroMedia.stHd2, heroMedia.stHd3, heroMedia.stSd1, heroMedia.stSd2, heroMedia.stSd3].every((s) => s === 200), JSON.stringify([heroMedia.stHd1, heroMedia.stHd2, heroMedia.stHd3, heroMedia.stSd1, heroMedia.stSd2, heroMedia.stSd3]));
+  check('v1.2 video: viejos hero-inst-4k-1 y hero-4k-1 eliminados (404)', heroMedia.stOld1 === 404 && heroMedia.stOldBib === 404, `old4k=${heroMedia.stOld1} oldBib=${heroMedia.stOldBib}`);
+  // v1.3.0: codificación verificada en disco (H.264 High, moov al frente,
+  // HD <= 4 MB y SD <= 2 MB por toma; 0 archivos 4K en public/).
+  const heroDir = __dirname + '/../public/assets/hero/';
+  const vidFiles = fs.readdirSync(heroDir).filter((f) => f.endsWith('.mp4'));
+  const vidStats = vidFiles.map((f) => {
+    const buf = fs.readFileSync(heroDir + f);
+    const moovAt = buf.indexOf(Buffer.from('moov'));
+    const mdatAt = buf.indexOf(Buffer.from('mdat'));
+    return { f, mb: +(buf.length / 1048576).toFixed(2), moovFront: moovAt > 0 && mdatAt > moovAt };
+  });
+  check('v1.2 video: 6 mp4 en disco (3 HD + 3 SD), 0 archivos 4K', vidFiles.length === 6 && vidFiles.every((f) => !f.includes('4k')), JSON.stringify(vidFiles));
+  check('v1.2 video: HD <= 4 MB por toma (antes 18/9/10 MB)', vidStats.filter((v) => v.f.includes('-hd-')).every((v) => v.mb <= 4), JSON.stringify(vidStats.filter((v) => v.f.includes('-hd-'))));
+  check('v1.2 video: SD <= 2 MB por toma', vidStats.filter((v) => v.f.includes('-sd-')).every((v) => v.mb <= 2), JSON.stringify(vidStats.filter((v) => v.f.includes('-sd-'))));
+  check('v1.2 video: moov al frente (faststart) en las 6 tomas', vidStats.every((v) => v.moovFront), JSON.stringify(vidStats.map((v) => `${v.f}:${v.moovFront}`)));
+  check('v1.2 video: pie «Imágenes generadas para representar al instituto» + 1080p', heroMedia.caption.includes('Imágenes generadas para representar al instituto') && heroMedia.caption.includes('1080p'), heroMedia.caption);
+  check('v1.1 video: respaldo <img> con alt del instituto', heroMedia.fallbackAlt.includes('ISFDyT'), heroMedia.fallbackAlt);
+
+  // (2) Tipografía: (a) fuente — ningún font-size fuera de la escala en
+  // CSS ni estilos inline, salvo la raíz 16px y el numeral decorativo
+  // .hero-giant; (b) render — tamaños computados en pasos o interpolación
+  // entre pasos adyacentes de un clamp, nunca arbitrarios.
+  const typeSrc = (() => {
+    const files = ['src/styles/tokens.css', 'src/styles/site.css', 'src/styles/base.css', 'src/styles/critical.css',
+      'src/pages/biblioteca.astro', 'src/pages/instituto.astro', 'src/pages/404.astro', 'src/pages/index.astro'];
+    const bad = [];
+    for (const f of files) {
+      const src = fs.readFileSync(__dirname + '/../' + f, 'utf8');
+      const decls = [...src.matchAll(/font-size:\s*([^;}]+)/g)].map((m) => m[1].trim());
+      for (const d of decls) {
+        if (d === '16px' || d.includes('var(--fs-') || d.includes('hero-giant')) continue;
+        if (/clamp\([^)]*\)/.test(d) && !/var\(--fs-/.test(d) && !/^\s*clamp\((6|7|9|11|12|15)rem/.test(d)) { bad.push(`${f}: ${d}`); continue; }
+        if (/clamp\(/.test(d) && /var\(--fs-/.test(d)) continue;
+        if (/^\s*clamp\((6|7|9|11|12|15)rem/.test(d)) continue; // .hero-giant decorativo
+        if (/^[\d.]+rem$/.test(d) || /^[\d.]+px$/.test(d)) bad.push(`${f}: ${d}`);
+      }
+    }
+    return bad;
+  })();
+  check('v1.1 tipografía: 0 font-size fuera de la escala en las fuentes', typeSrc.length === 0, typeSrc.slice(0, 5).join(' | '));
+  const typeRender = await p110.evaluate(() => {
+    const out = {};
+    const sels = {
+      'hero h1': '.hero--future h1', 'hero lead': '.hero--future .hero-lead',
+      'botón': '.hero-actions .button', 'eyebrow': '.hero--future .eyebrow',
+      'stat': '.stat strong', 'countdown dígito': '.countdown-digits strong',
+      'figcaption video': '.hero-photo figcaption', 'chip filtro': '.filter-chip',
+      'anuncio': '.announcement span', 'h2 sección': '.section-heading h2',
+      'h2 noticia': '.news-card h2', 'nombre carrera': '.career-name',
+    };
+    for (const [name, sel] of Object.entries(sels)) {
+      const el = document.querySelector(sel);
+      if (!el) { out[name] = null; continue; }
+      out[name] = parseFloat(getComputedStyle(el).fontSize);
+    }
+    return out;
+  });
+  // h3 info (/contacto/), faq (/ingresantes/) y pager (ficha) no están en la home.
+  const typeExtra = [['h3 info', '/contacto/', '.info-card h3'], ['faq', '/ingresantes/', '.faq summary'], ['pager', '/carreras/analisis-de-sistemas/', '.pager a']];
+  for (const [name, url, sel] of typeExtra) {
+    await p110.goto(BASE + url, { waitUntil: 'domcontentloaded' });
+    await p110.waitForTimeout(400);
+    typeRender[name] = await p110.evaluate((s) => {
+      const el = document.querySelector(s);
+      return el ? parseFloat(getComputedStyle(el).fontSize) : null;
+    }, sel);
+  }
+  for (const [name, px] of Object.entries(typeRender)) {
+    check(`v1.1 tipografía render: ${name} = ${px}px en escala o interpolación`, px !== null && (nearStep(px) || betweenSteps(px)), `${px}px`);
+  }
+
+  // (3) Botones con estado: contraste AA (≥4,5:1) en normal/hover/active/
+  // focus, con composición alfa real del fondo efectivo.
+  const measureBtn = async (pg, url, sel, label) => {
+    await pg.goto(BASE + url, { waitUntil: 'domcontentloaded' });
+    await pg.waitForTimeout(600);
+    for (const state of ['normal', 'hover', 'active', 'focus']) {
+      const el = await pg.$(sel);
+      if (!el) { check(`v1.1 botón ${label} [${state}]: existe`, false, sel); continue; }
+      await el.scrollIntoViewIfNeeded();
+      await pg.waitForTimeout(200);
+      try {
+        if (state === 'hover') await el.hover();
+        if (state === 'active') { await el.hover(); await pg.mouse.down(); }
+        if (state === 'focus') await el.focus();
+        // El fondo tiene transición .25s y el color cambia al instante:
+        // medir sin esperar da blanco sobre blanco aunque el estado final
+        // sea correcto. Se espera a que la transición termine.
+        await pg.waitForTimeout(400);
+        const m = await pg.evaluate((node) => {
+          const cs = getComputedStyle(node);
+          // Fondo efectivo: componer rgba de abajo hacia arriba hasta opaco.
+          // Si un ancestro usa gradiente (backgroundImage, sin color), se
+          // toma el rgb más oscuro del gradiente (p. ej. el navy del hero).
+          let r = 255, g = 255, b = 255; // base: blanco
+          const layers = [];
+          let n = node;
+          while (n && n !== document.documentElement) {
+            const c = getComputedStyle(n);
+            layers.push({ bg: c.backgroundColor, img: c.backgroundImage });
+            n = n.parentElement;
+          }
+          layers.push({ bg: getComputedStyle(document.body).backgroundColor, img: 'none' });
+          const lumOf = (rr, gg, bb) => 0.2126 * rr + 0.7152 * gg + 0.0722 * bb;
+          for (let i = layers.length - 1; i >= 0; i--) {
+            const mm = layers[i].bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+            const a = mm ? (mm[4] === undefined ? 1 : +mm[4]) : 0;
+            // Sin break: se compone de afuera hacia adentro y gana la capa
+            // más interna (antes el break cortaba en el body y devolvía
+            // siempre el papel #f7f8fa, aunque el botón tuviera fondo oscuro).
+            if (a > 0 && mm) {
+              r = +mm[1] * a + r * (1 - a); g = +mm[2] * a + g * (1 - a); b = +mm[3] * a + b * (1 - a);
+            } else if (layers[i].img && layers[i].img !== 'none') {
+              const rgbs = [...layers[i].img.matchAll(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*[\d.]+)?\)/g)].map((x) => [+x[1], +x[2], +x[3]]);
+              if (rgbs.length) {
+                const darkest = rgbs.reduce((d, c) => (lumOf(...c) < lumOf(...d) ? c : d));
+                r = darkest[0]; g = darkest[1]; b = darkest[2];
+              }
+            }
+          }
+          return { color: cs.color, bg: `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})` };
+        }, el);
+        if (state === 'active') { // soltar fuera: si no, el up dispara el click y navega
+          const box = await el.boundingBox();
+          if (box) await pg.mouse.move(box.x - 20, box.y - 20);
+          await pg.mouse.up();
+        }
+        const rr = ratio2(m.color, m.bg);
+        check(`v1.1 botón ${label} [${state}] contraste AA`, rr >= 4.5, `${rr.toFixed(2)}:1 color=${m.color} fondo=${m.bg}`);
+      } catch (e) {
+        check(`v1.1 botón ${label} [${state}] medible`, false, String(e).slice(0, 80));
+      }
+    }
+  };
+  await measureBtn(p110, '/', '.hero-actions .button--light', 'hero «Ver carreras» (fondo oscuro)');
+  await measureBtn(p110, '/novedades/', '.news-quick', 'novedades «Vista rápida» (fondo claro)');
+  await measureBtn(p110, '/calendario/', '.calendar-nav', 'calendario «Anterior» (fondo claro)');
+  // Comparador: seleccionar una carrera para que «Limpiar» esté visible.
+  await p110.goto(BASE + '/carreras/', { waitUntil: 'domcontentloaded' });
+  await p110.waitForTimeout(600);
+  await p110.locator('.compare-toggle').first().click().catch(() => {});
+  await p110.waitForTimeout(400);
+  await measureBtn(p110, '/carreras/', '[data-compare-clear]', 'comparador «Limpiar» (fondo oscuro)');
+  // Chip presionado + pestaña seleccionada + día seleccionado.
+  await p110.goto(BASE + '/carreras/', { waitUntil: 'domcontentloaded' });
+  await p110.waitForTimeout(600);
+  await p110.locator('.filter-chip').first().click();
+  await p110.waitForTimeout(300);
+  const chipPressed = await p110.evaluate(() => {
+    const el = document.querySelector('.filter-chip[aria-pressed="true"]');
+    if (!el) return null;
+    const cs = getComputedStyle(el);
+    return { color: cs.color, bg: cs.backgroundColor };
+  });
+  if (chipPressed) {
+    const rr = ratio2(chipPressed.color, chipPressed.bg);
+    check('v1.1 botón chip presionado contraste AA', rr >= 4.5, `${rr.toFixed(2)}:1 ${chipPressed.color} / ${chipPressed.bg}`);
+  } else check('v1.1 botón chip presionado existe', false, 'sin chip aria-pressed=true');
+  await p110.goto(BASE + '/carreras/analisis-de-sistemas/', { waitUntil: 'domcontentloaded' });
+  await p110.waitForTimeout(600);
+  await p110.locator('.plan-tablist [role=tab]').nth(1).click();
+  await p110.waitForTimeout(300);
+  const tabSel = await p110.evaluate(() => {
+    const el = document.querySelector('.plan-tablist [role=tab][aria-selected="true"]');
+    if (!el) return null;
+    const cs = getComputedStyle(el);
+    return { color: cs.color, bg: cs.backgroundColor };
+  });
+  if (tabSel) {
+    const rr = ratio2(tabSel.color, tabSel.bg);
+    check('v1.1 botón pestaña seleccionada contraste AA', rr >= 4.5, `${rr.toFixed(2)}:1 ${tabSel.color} / ${tabSel.bg}`);
+  } else check('v1.1 botón pestaña seleccionada existe', false, 'sin tab aria-selected=true');
+  await p110.goto(BASE + '/calendario/', { waitUntil: 'domcontentloaded' });
+  await p110.waitForTimeout(600);
+  await p110.locator('.cal-day--event').first().click().catch(() => {});
+  await p110.waitForTimeout(300);
+  const daySel = await p110.evaluate(() => {
+    const el = document.querySelector('.cal-day--selected');
+    if (!el) return null;
+    const cs = getComputedStyle(el);
+    return { color: cs.color, bg: cs.backgroundColor };
+  });
+  if (daySel) {
+    const rr = ratio2(daySel.color, daySel.bg);
+    check('v1.1 botón día seleccionado contraste AA', rr >= 4.5, `${rr.toFixed(2)}:1 ${daySel.color} / ${daySel.bg}`);
+  } else check('v1.1 botón día seleccionado existe', false, 'sin .cal-day--selected');
+
+  // (4) Selección de texto (caso exacto de Leo): barra de anuncio.
+  await p110.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await p110.waitForTimeout(800);
+  const selCheck = await p110.evaluate(() => {
+    const span = document.querySelector('.announcement span');
+    const range = document.createRange();
+    range.selectNodeContents(span);
+    const s = window.getSelection();
+    s.removeAllRanges(); s.addRange(range);
+    const cs = getComputedStyle(span, '::selection');
+    const normal = getComputedStyle(span);
+    return { selBg: cs.backgroundColor, selColor: cs.color, normalColor: normal.color };
+  });
+  const selRatio = ratio2(selCheck.selColor, selCheck.selBg);
+  check('v1.1 selección: ::selection contraste AA', selRatio >= 4.5, `${selRatio.toFixed(2)}:1 ${selCheck.selColor} / ${selCheck.selBg}`);
+  const selBgLum = lum2(selCheck.selBg.replace(/[rgba()]/g, '').split(',').slice(0, 3).map(Number));
+  check('v1.1 selección: fondo oscuro (texto claro legible aunque se ignore el color)', selBgLum < 0.2, `luminancia=${selBgLum.toFixed(3)}`);
+  const selRatioNormal = ratio2(selCheck.normalColor, selCheck.selBg);
+  check('v1.1 selección: texto normal del anuncio legible sobre el fondo de selección', selRatioNormal >= 4.5, `${selRatioNormal.toFixed(2)}:1 ${selCheck.normalColor} / ${selCheck.selBg}`);
+  await p110.locator('.announcement').screenshot({ path: '/tmp/v110/selection-anuncio-v110.png' });
+  // Selección en fondo claro (párrafo de sección).
+  await p110.evaluate(() => {
+    const p = document.querySelector('.section-heading p');
+    if (!p) return;
+    const range = document.createRange(); range.selectNodeContents(p);
+    const s = window.getSelection(); s.removeAllRanges(); s.addRange(range);
+  });
+  const selClaro = await p110.evaluate(() => {
+    const p = document.querySelector('.section-heading p');
+    const cs = getComputedStyle(p, '::selection');
+    return { selBg: cs.backgroundColor, selColor: cs.color };
+  });
+  check('v1.1 selección en fondo claro: contraste AA', ratio2(selClaro.selColor, selClaro.selBg) >= 4.5, `${ratio2(selClaro.selColor, selClaro.selBg).toFixed(2)}:1`);
+
+
+  // Rotación SD en móvil: al terminar la toma 1 pasa a la 2.
+  const m110 = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  watch(m110, 'v110-mob');
+  await m110.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await m110.waitForTimeout(2500);
+  await m110.evaluate(() => { document.querySelector('[data-hero-video]').dispatchEvent(new Event('ended')); });
+  await m110.waitForTimeout(1200);
+  const vMob2 = await m110.evaluate(() => document.querySelector('[data-hero-video]')?.currentSrc || '');
+  check('v1.2 móvil: al terminar pasa a la toma SD 2', vMob2.includes('hero-inst-sd-2.mp4'), vMob2);
+  await m110.close();
+  await p110.close();
+  // ---------- v1.3.0 — CHECKS NUEVOS (auditoría v130) ----------
+  const p130 = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  watch(p130, 'v130');
+  // A-01: timeline /instituto/ sin solape en desktop.
+  await p130.goto(BASE + '/instituto/', { waitUntil: 'domcontentloaded' });
+  await p130.waitForTimeout(3000);
+  const tl130 = await p130.evaluate(() => {
+    const items = [...document.querySelectorAll('.timeline-item')];
+    const bad = items.filter((it) => {
+      const h3 = it.querySelector('h3');
+      const st = it.querySelector('strong');
+      if (!h3 || !st) return true;
+      const hr = h3.getBoundingClientRect(), sr = st.getBoundingClientRect();
+      return h3.clientWidth < 50 || hr.left < sr.right - 1 || it.scrollWidth > it.clientWidth + 1;
+    });
+    return { n: items.length, bad: bad.length, docOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, cols: getComputedStyle(items[0]).gridTemplateColumns };
+  });
+  check('v1.3 A-01: timeline /instituto/ 5 hitos con h3 legible (ancho > 50, sin solape con el año)', tl130.n === 5 && tl130.bad === 0, JSON.stringify(tl130));
+  check('v1.3 A-01: 0 overflow horizontal en /instituto/ desktop', tl130.docOverflow === 0, `+${tl130.docOverflow}px`);
+  // A-02: epígrafe editorial con contraste AA medido (no a ojo).
+  await p130.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await p130.waitForTimeout(3000);
+  const cap130 = await p130.evaluate(() => {
+    const f = document.querySelector('.editorial-dark .photo-frame figcaption');
+    const sec = document.querySelector('.editorial-dark');
+    const fig = document.querySelector('.editorial-dark .photo-frame');
+    return f ? { color: getComputedStyle(f).color, figBg: getComputedStyle(fig).backgroundColor, secBg: getComputedStyle(sec).backgroundColor } : null;
+  });
+  const capRatio = cap130 ? minContrast(cap130.color, `linear-gradient(${cap130.secBg}, ${cap130.secBg})`) : null;
+  check('v1.3 A-02: epígrafe editorial AA (>=4,5:1) sobre navy', capRatio !== null && capRatio >= 4.5, `ratio=${capRatio === null ? '?' : capRatio.toFixed(2)}:1 ${JSON.stringify(cap130)}`);
+  // A-04: 9.ª carrera en home, índice, ficha y sitemap (conteos derivados de careers.ts).
+  const home130 = await p130.evaluate(() => ({
+    cards: document.querySelectorAll('.careers-section .career-card').length,
+    leadTecnicaturas: document.querySelector('.hero-lead')?.textContent || '',
+    tecnicaCards: [...document.querySelectorAll('.careers-section .career-card')].filter((c) => (c.textContent || '').includes('Ciencia de Datos')).length,
+  }));
+  check(`v1.3 A-04: home con ${CAREER_COUNT} tarjetas de carrera (+ orientación)`, home130.cards === CAREER_COUNT + 1, `${home130.cards} tarjetas`);
+  check('v1.3 A-04: hero «Profesorados y tecnicaturas» (no «una tecnicatura»)', home130.leadTecnicaturas.includes('tecnicaturas') && !home130.leadTecnicaturas.includes('una tecnicatura'), home130.leadTecnicaturas.slice(0, 120));
+  check('v1.3 A-04: tarjeta Ciencia de Datos e IA presente en home', home130.tecnicaCards === 1, `${home130.tecnicaCards}`);
+  await p130.goto(BASE + '/carreras/ciencia-de-datos-e-ia/', { waitUntil: 'domcontentloaded' });
+  await p130.waitForTimeout(1500);
+  const ficha130 = await p130.evaluate(async () => {
+    const head = async (u) => { try { const r = await fetch(u, { method: 'HEAD' }); return r.status; } catch { return 0; } };
+    return {
+      h1: document.querySelector('h1')?.textContent || '',
+      eyebrow: document.querySelector('.eyebrow')?.textContent || '',
+      body: document.body.textContent,
+      imgOk: (() => { const im = document.querySelector('.career-photo img, .type-panel'); return im ? (im.complete && im.naturalWidth > 0) : false; })(),
+      imgSt: await head('/assets/carreras/ciencia-datos-gen.webp'),
+      hasPlanPdfLink: !!document.querySelector('.plan-download a[download]'),
+      hasOfficialLink: !!document.querySelector('.plan-download a[href*="isfdyt24-bue.infd.edu.ar"]'),
+      hasPlanTabs: !!document.querySelector('.plan-tabs'),
+    };
+  });
+  check('v1.3 A-04: ficha nueva H1 + «Nueva en 2027» en el eyebrow', ficha130.h1.includes('Ciencia de Datos') && ficha130.eyebrow.includes('Nueva en 2027'), `${ficha130.h1} | ${ficha130.eyebrow}`);
+  check('v1.3 A-04: ficha nueva «Plan oficial en preparación» + charla 16/12, sin PDF inventado', ficha130.body.includes('Plan oficial en preparación') && ficha130.body.includes('16/12') && !ficha130.hasPlanPdfLink, `hasPlanPdfLink=${ficha130.hasPlanPdfLink}`);
+  check('v1.3 A-04: ficha nueva enlaza a la página oficial de la carrera', ficha130.hasOfficialLink, '');
+  check('v1.3 A-04: ficha nueva sin pestañas de plan (plan vacío, no roto)', !ficha130.hasPlanTabs, '');
+  check('v1.3 A-04: imagen ciencia-datos-gen.webp 200 y cargada', ficha130.imgSt === 200 && ficha130.imgOk, `st=${ficha130.imgSt} ok=${ficha130.imgOk}`);
+  // A-04: filtro técnica → 2 carreras; comparador con la nueva (horas «A confirmar»).
+  await p130.goto(BASE + '/carreras/', { waitUntil: 'domcontentloaded' });
+  await p130.waitForTimeout(1500);
+  await p130.click('[data-filter="tecnica"]');
+  await p130.waitForTimeout(600);
+  const filt130 = await p130.evaluate(() => ({
+    count: document.querySelector('[data-finder-count]')?.textContent || '',
+    visible: [...document.querySelectorAll('.career-card')].filter((c) => !c.hidden && getComputedStyle(c).display !== 'none').length,
+  }));
+  check('v1.3 A-04: filtro técnica → 2 carreras', filt130.count.includes('2 carreras') && filt130.visible === 2, JSON.stringify(filt130));
+  await p130.evaluate(() => { localStorage.setItem('isfdyt24-compare', JSON.stringify(['ciencia-de-datos-e-ia', 'analisis-de-sistemas'])); });
+  await p130.reload({ waitUntil: 'domcontentloaded' });
+  await p130.waitForTimeout(1500);
+  await p130.click('[data-compare-show]');
+  await p130.waitForTimeout(600);
+  const cmp130 = await p130.evaluate(() => document.querySelector('[data-compare-table]')?.textContent || '');
+  check('v1.3 A-04: comparador con la nueva carrera muestra «A confirmar» en carga horaria', cmp130.includes('Ciencia de Datos') && cmp130.includes('A confirmar'), cmp130.slice(0, 200));
+  // A-05: charlas 14–18/12 marcadas en la grilla; banner sin «las confirma Secretaría».
+  await p130.goto(BASE + '/calendario/', { waitUntil: 'domcontentloaded' });
+  await p130.waitForTimeout(2000);
+  const cal130 = await p130.evaluate(() => {
+    const days = [...document.querySelectorAll('.cal-day[data-day]')].filter((d) => d.classList.contains('cal-day--event')).map((d) => d.dataset.day);
+    const banner = document.querySelector('[data-calendar-month-banner]')?.textContent || '';
+    return { days, banner };
+  });
+  check('v1.3 A-05: días 14, 15, 16, 17 y 18/12 marcados con charlas', ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'].every((d) => cal130.days.includes(d)), JSON.stringify(cal130.days));
+  check('v1.3 A-05: banner de diciembre sin «las confirma Secretaría»', !cal130.banner.includes('confirma Secretaría'), cal130.banner);
+  await p130.click('.cal-day[data-day="2026-12-16"]');
+  await p130.waitForTimeout(600);
+  const day16 = await p130.evaluate(() => document.querySelector('[data-calendar-events]')?.textContent || '');
+  check('v1.3 A-05: clic 16/12 muestra Naturales 10:00 + Ciencia de Datos 19:00', day16.includes('Ciencia de Datos') && day16.includes('19:00') && day16.includes('Naturales'), day16.slice(0, 200));
+  // A-03: mapa estático visible sin red a OSM (la VM no tiene red externa).
+  await p130.goto(BASE + '/contacto/', { waitUntil: 'domcontentloaded' });
+  await p130.waitForTimeout(9000);
+  const map130 = await p130.evaluate(() => {
+    const img = document.querySelector('[data-map-static] img');
+    const iframe = document.querySelector('[data-map-frame] iframe');
+    return { staticOk: !!img && img.complete && img.naturalWidth > 0, staticVisible: !!img && getComputedStyle(img).display !== 'none', iframeSrc: iframe ? (iframe.getAttribute('src') || '') : null };
+  });
+  check('v1.3 A-03: sin red a OSM el mapa estático queda visible y cargado', map130.staticOk && map130.staticVisible, JSON.stringify(map130));
+  check('v1.3 A-03: sin red a OSM el iframe no queda con src roto (ausente o sin src)', map130.iframeSrc === null || map130.iframeSrc === '', JSON.stringify(map130));
+  // A-07: biblioteca-real.webp 200, JPG viejo 404.
+  await p130.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await p130.waitForTimeout(2000);
+  const webp130 = await p130.evaluate(async () => {
+    const head = async (u) => { try { const r = await fetch(u, { method: 'HEAD' }); return r.status; } catch { return 0; } };
+    const img = document.querySelector('.mosaic-photo img');
+    return { webp: await head('/assets/hero/biblioteca-real.webp'), jpg: await head('/assets/hero/biblioteca-real.jpg'), mosaicSrc: img?.getAttribute('src') || '' };
+  });
+  check('v1.3 A-07: mosaico usa biblioteca-real.webp 200; JPG viejo 404', webp130.webp === 200 && webp130.jpg === 404 && webp130.mosaicSrc.includes('biblioteca-real.webp'), JSON.stringify(webp130));
+  // A-08: novedad nueva primera en home y en /novedades/; sitemap con las 2 URLs nuevas.
+  await p130.goto(BASE + '/novedades/', { waitUntil: 'domcontentloaded' });
+  await p130.waitForTimeout(1500);
+  const news130 = await p130.evaluate(() => document.querySelector('.news-list, main')?.textContent || '');
+  check('v1.3 A-08: /novedades/ muestra la nueva tecnicatura', news130.includes('Ciencia de Datos e Inteligencia Artificial'), news130.slice(0, 120));
+  const sm130 = await p130.evaluate(async () => { const r = await fetch('/sitemap.xml'); return await r.text(); });
+  check('v1.3 A-04: sitemap incluye la ficha y la novedad nuevas', sm130.includes('/carreras/ciencia-de-datos-e-ia/') && sm130.includes('/novedades/nueva-tecnicatura-ciencia-de-datos-ia-2027/'), `${(sm130.match(/<loc>/g) || []).length} URLs`);
+  await p130.close();
+  // Móvil 390: timeline /instituto/ apilado sin solape; mapa estático visible.
+  const m130 = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  watch(m130, 'v130-mob');
+  await m130.goto(BASE + '/instituto/', { waitUntil: 'domcontentloaded' });
+  await m130.waitForTimeout(2500);
+  const tlMob = await m130.evaluate(() => {
+    const items = [...document.querySelectorAll('.timeline-item')];
+    return { n: items.length, bad: items.filter((it) => (it.querySelector('h3')?.clientWidth || 0) < 50).length, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+  });
+  check('v1.3 móvil: timeline /instituto/ 5 hitos legibles, 0 overflow en 390', tlMob.n === 5 && tlMob.bad === 0 && tlMob.overflow === 0, JSON.stringify(tlMob));
+  await m130.goto(BASE + '/contacto/', { waitUntil: 'domcontentloaded' });
+  await m130.waitForTimeout(9000);
+  const mapMob = await m130.evaluate(() => {
+    const img = document.querySelector('[data-map-static] img');
+    return !!img && img.complete && img.naturalWidth > 0;
+  });
+  check('v1.3 móvil: mapa estático visible en 390 sin red a OSM', mapMob, '');
+  await m130.close();
+  // ---------- ERRORES DE CONSOLA ----------
+  const realErrors = errors.filter((e) => !e.includes('openstreetmap') && !e.includes('ERR_INTERNET') && !e.includes('Failed to load resource'));
+  check('regresión: 0 errores JS propios / pageerror en las rutas probadas', realErrors.length === 0, realErrors.slice(0, 3).join(' | '));
+  if (errors.length) console.log('  consola observada:', JSON.stringify(errors.slice(0, 5)));
+
+  await browser.close();
+  console.log(`\n==== v1.3.0: ${pass} PASS, ${fail} FAIL, ${known} KNOWN ====`);
+  fs.writeFileSync('sistema/05-pruebas/resultados-v130.json', JSON.stringify({ base: BASE, pass, fail, known, results, errors }, null, 2));
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error('SUITE ERROR:', e); process.exit(2); });

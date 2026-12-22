@@ -1,0 +1,46 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import { milestones, calendarMonths } from '../data/calendar';
+const calendarData = JSON.stringify({ milestones, months: calendarMonths });
+---
+<SiteLayout title="Calendario académico" description="Calendario académico ISFDyT N.º 24: inscripción 2027, mesas de diciembre 2026, receso de verano y reapertura. Hitos con fecha de inicio y fin." active="/calendario/">
+  <PageHero crumbs={[{ label: 'Calendario académico' }]} eyebrow="Ciclo lectivo 2027" title="Calendario académico." lead="Inscripción, mesas de examen, receso y reapertura. Solo fechas confirmadas por el instituto." />
+  <section class="section">
+    <div class="container">
+      <div class="calendar-app" data-calendar>
+        <script type="application/json" data-calendar-data set:html={calendarData}></script>
+        <div class="calendar-head">
+          <button class="button button--light calendar-nav" type="button" data-calendar-prev aria-label="Mes anterior">← Anterior</button>
+          <h2 class="calendar-month" data-calendar-month aria-live="polite">Noviembre 2026</h2>
+          <button class="button button--light calendar-nav" type="button" data-calendar-next aria-label="Mes siguiente">Siguiente →</button>
+        </div>
+        <div class="calendar-grid" data-calendar-grid role="grid" aria-label="Calendario mensual"></div>
+        <p class="cal-month-banner" data-calendar-month-banner hidden></p>
+        <p class="calendar-hint" data-calendar-hint>Tocá un día marcado para ver sus hitos.</p>
+        <div class="calendar-day-events" data-calendar-events aria-live="polite"></div>
+      </div>
+
+      <div class="section-heading" style="margin-top:4rem"><div><span class="eyebrow">Hitos</span><h2>Buscar en el<br /><em>calendario.</em></h2></div><p>Todos los hitos publicados, con inicio y fin. Sin fecha publicada, se marca como «A confirmar».</p></div>
+      <label class="finder-search"><span class="sr-only">Buscar hito</span><input type="search" placeholder="Buscar hito… (ej.: mesas, receso)" data-milestone-search autocomplete="off" /></label>
+      <div class="milestone-table-wrap">
+        <table class="milestone-table">
+          <thead><tr><th scope="col">Hito</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Detalle</th></tr></thead>
+          <tbody data-milestone-rows>
+            {milestones.map((m) => (
+              <tr data-milestone-name={`${m.title} ${m.note}`.toLowerCase()}>
+                <th scope="row">{m.title}</th>
+                <td data-label="Inicio">{m.label.split(' – ')[0]}</td>
+                <td data-label="Fin">{m.label.includes(' – ') ? m.label.split(' – ')[1] : '—'}</td>
+                <td data-label="Detalle">{m.note}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="finder-empty" data-milestone-empty hidden>Ningún hito coincide con esa búsqueda.</p>
+      <p class="muted" style="margin-top:2rem">Fuente: aviso oficial de inscripción 2027 y régimen de mesas (RAM Res. 4196/24). Ante cualquier diferencia, rige la comunicación de Secretaría.</p>
+      <p style="margin-top:1.5rem"><a class="button" href="/ingresantes/">Inscripción 2027</a></p>
+    </div>
+  </section>
+</SiteLayout>

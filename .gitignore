@@ -1,0 +1,28 @@
+# Dependencias y salida de build
+node_modules/
+dist/
+.astro/
+
+# Variables de entorno (solo se versiona el ejemplo, sin valores reales)
+.env
+.env.*
+!.env.example
+
+# Vercel (vínculo local del proyecto y salida prebuilt)
+.vercel/
+
+# Tests / reportes generados
+playwright-report/
+test-results/
+
+# Logs y sistema operativo
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Documentación interna de proceso (no forma parte del repositorio público):
+# registro de etapas, auditorías, evidencia, despliegues y entorno de trabajo.
+sistema/
+docs/06-estado-de-entrega.md
+docs/07-fotos-reales.md

@@ -1,0 +1,52 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import CompareBar from '../../components/CompareBar.astro';
+import { careers } from '../../data/careers';
+---
+<SiteLayout title="Carreras" description={`Oferta académica del ISFDyT N.º 24: ${careers.length} carreras gratuitas, profesorados y tecnicaturas superiores. Planes oficiales, resoluciones y cargas horarias.`} active="/carreras/">
+  <PageHero crumbs={[{ label: 'Carreras' }]} eyebrow={`Oferta académica · ${careers.length} carreras`} title="Formación para abrir caminos." lead="Profesorados y tecnicaturas superiores, todos gratuitos, con planes oficiales de la DGCyE. Inscripción 2027 abierta desde el 24/11/2026." />
+  <section class="section">
+    <div class="container">
+      <div class="finder" data-finder>
+        <label class="finder-search"><span class="sr-only">Buscar carrera</span><input type="search" placeholder="Buscar carrera… (ej.: matemática, inglés)" data-career-search autocomplete="off" /></label>
+        <div class="filter-bar" role="group" aria-label="Filtrar carreras por área">
+          <button class="filter-chip" type="button" data-filter="all" aria-pressed="true">Todas ({careers.length})</button>
+          <button class="filter-chip" type="button" data-filter="docente" aria-pressed="false">Formación docente</button>
+          <button class="filter-chip" type="button" data-filter="exactas" aria-pressed="false">Ciencias exactas</button>
+          <button class="filter-chip" type="button" data-filter="naturales" aria-pressed="false">Ciencias naturales</button>
+          <button class="filter-chip" type="button" data-filter="lenguas" aria-pressed="false">Lenguas</button>
+          <button class="filter-chip" type="button" data-filter="tecnica" aria-pressed="false">Formación técnica</button>
+        </div>
+        <p class="finder-count" data-finder-count role="status">{careers.length} carreras</p>
+        <p class="finder-hint">Compará hasta 3 carreras: marcá <strong>Comparar</strong> en las tarjetas y la barra aparece abajo.</p>
+      </div>
+      <div class="career-cards" data-career-list>
+        {careers.map((career) => (
+          <article class="career-card" data-area={career.areaSlug} data-name={`${career.name} ${career.title} ${career.area} ${career.resolution}`.toLowerCase()} data-slug={career.slug} data-duration={career.durationYears} data-hours={career.totalHours ?? ''} data-resolution={career.resolution} data-turns={career.turns.join(' · ')}>
+            <a href={`/carreras/${career.slug}/`} class="career-card-photo">{career.image ? <img src={career.image} alt={career.imageCaption} loading="lazy" fetchpriority="low" width="1280" height="720" /> : <span class="career-card-photo--empty" aria-hidden="true">{career.index}</span>}</a>
+            <div class="career-card-body">
+              <div class="career-card-top"><span class="career-area">{career.area}</span><span class="career-index">{career.index}</span></div>
+              <h2 class="career-name"><a href={`/carreras/${career.slug}/`}>{career.name}</a></h2>
+              <p class="career-card-meta">{career.durationYears} años{career.totalHours ? ` · ${career.totalHours.toLocaleString('es-AR')} hs` : ''} · {career.turns.join(' · ')}</p>
+              <p class="career-card-desc">{career.description}</p>
+              <div class="career-card-actions">
+                <a class="text-link" href={`/carreras/${career.slug}/`}>Conocer más <span>→</span></a>
+                <label class="compare-toggle"><input type="checkbox" data-compare={career.slug} /> Comparar</label>
+              </div>
+              {career.planPdf ? (
+                <a class="career-card-pdf" href={career.planPdf} download>↓ Plan oficial (PDF) — {career.resolution}</a>
+              ) : (
+                <a class="career-card-pdf" href={`/carreras/${career.slug}/`}>Plan oficial: a publicar — ver ficha</a>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+      <p class="finder-empty" data-finder-empty hidden>Ninguna carrera coincide con esa búsqueda. Probá con otro término o limpiá el filtro.</p>
+      <CompareBar />
+      <p class="muted" style="margin-top:2rem">Las cargas horarias corresponden a los diseños curriculares oficiales. Confirmá turnos y condiciones de ingreso en Secretaría antes de iniciar el trámite.</p>
+      <p style="margin-top:1.5rem"><a class="button" href="/ingresantes/">Inscripción 2027</a></p>
+    </div>
+  </section>
+</SiteLayout>

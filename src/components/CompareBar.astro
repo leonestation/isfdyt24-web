@@ -1,0 +1,29 @@
+---
+// Comparador de carreras (v0.8.0, P1-03) — componente compartido entre
+// /carreras/ y cada ficha. Barra sticky + tabla lado a lado + datos
+// embebidos como JSON (patrón del calendario): el JS renderiza la tabla
+// desde este JSON y el estado vive en localStorage (máx. 3), así sobrevive
+// a la navegación por carga completa. Sin JS la barra/tabla quedan ocultas
+// (hidden) y el botón de añadir de la ficha también: mejora progresiva.
+import { careers } from '../data/careers';
+const compareData = careers.map((c) => ({
+  slug: c.slug,
+  name: c.name,
+  area: c.area,
+  durationYears: c.durationYears,
+  totalHours: c.totalHours ?? null,
+  hoursLabel: c.hoursLabel ?? null,
+  turns: c.turns,
+  title: c.title,
+  resolution: c.resolution,
+}));
+---
+<div class="compare-bar" data-compare-bar hidden>
+  <span data-compare-count>0 seleccionadas</span>
+  <span data-compare-hint hidden>Elegí al menos 2 carreras para comparar</span>
+  <button class="button" type="button" data-compare-show>Comparar carreras</button>
+  <button class="button button--light" type="button" data-compare-clear>Limpiar</button>
+  <span class="compare-notice" data-compare-notice role="status" aria-live="polite" hidden></span>
+</div>
+<div class="compare-table-wrap" data-compare-table hidden></div>
+<script type="application/json" data-compare-data set:html={JSON.stringify(compareData)}></script>
