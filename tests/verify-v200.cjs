@@ -1584,6 +1584,7 @@ const transferBytes = (page) => page.evaluate(() => {
 
   await browser.close();
   console.log(`\n==== v2.0.0: ${pass} PASS, ${fail} FAIL, ${known} KNOWN ====`);
+  fs.mkdirSync('sistema/05-pruebas', { recursive: true });
   fs.writeFileSync('sistema/05-pruebas/resultados-v200.json', JSON.stringify({ base: BASE, pass, fail, known, results, errors }, null, 2));
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error('SUITE ERROR:', e); process.exit(2); });
