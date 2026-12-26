@@ -2,7 +2,7 @@
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import CompareBar from '../../components/CompareBar.astro';
-import { careers } from '../../data/careers';
+import { careers, careerImageSrcset, CAREER_CARD_SIZES } from '../../data/careers';
 ---
 <SiteLayout title="Carreras" description={`Oferta académica del ISFDyT N.º 24: ${careers.length} carreras gratuitas, profesorados y tecnicaturas superiores. Planes oficiales, resoluciones y cargas horarias.`} active="/carreras/">
   <PageHero crumbs={[{ label: 'Carreras' }]} eyebrow={`Oferta académica · ${careers.length} carreras`} title="Formación para abrir caminos." lead="Profesorados y tecnicaturas superiores, todos gratuitos, con planes oficiales de la DGCyE. Inscripción 2027 abierta desde el 24/11/2026." />
@@ -24,7 +24,7 @@ import { careers } from '../../data/careers';
       <div class="career-cards" data-career-list>
         {careers.map((career) => (
           <article class="career-card" data-area={career.areaSlug} data-name={`${career.name} ${career.title} ${career.area} ${career.resolution}`.toLowerCase()} data-slug={career.slug} data-duration={career.durationYears} data-hours={career.totalHours ?? ''} data-resolution={career.resolution} data-turns={career.turns.join(' · ')}>
-            <a href={`/carreras/${career.slug}/`} class="career-card-photo">{career.image ? <img src={career.image} alt={career.imageCaption} loading="lazy" fetchpriority="low" width="1280" height="720" /> : <span class="career-card-photo--empty" aria-hidden="true">{career.index}</span>}</a>
+            <a href={`/carreras/${career.slug}/`} class="career-card-photo">{career.image ? <img src={career.image} srcset={careerImageSrcset(career.image)} sizes={CAREER_CARD_SIZES} alt={career.imageCaption} loading="lazy" fetchpriority="low" width="1280" height="720" /> : <span class="career-card-photo--empty" aria-hidden="true">{career.index}</span>}</a>
             <div class="career-card-body">
               <div class="career-card-top"><span class="career-area">{career.area}</span><span class="career-index">{career.index}</span></div>
               <h2 class="career-name"><a href={`/carreras/${career.slug}/`}>{career.name}</a></h2>

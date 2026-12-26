@@ -2,7 +2,7 @@
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import CompareBar from '../../components/CompareBar.astro';
-import { careers } from '../../data/careers';
+import { careers, careerImageSrcset, CAREER_PHOTO_SIZES } from '../../data/careers';
 export function getStaticPaths(){return careers.map((career)=>({params:{slug:career.slug},props:{career}}));}
 const { career } = Astro.props;
 const idx = careers.findIndex((c) => c.slug === career.slug);
@@ -15,7 +15,7 @@ const yearWords = ['Primer año', 'Segundo año', 'Tercer año', 'Cuarto año'];
   <section class="section">
     <div class="container">
       {career.image ? (
-        <figure class="career-photo"><img src={career.image} alt={career.imageCaption} width="1280" height="720" fetchpriority="high" decoding="async" /><figcaption>{career.imageCaption}</figcaption></figure>
+        <figure class="career-photo"><img src={career.image} srcset={careerImageSrcset(career.image)} sizes={CAREER_PHOTO_SIZES} alt={career.imageCaption} width="1280" height="720" fetchpriority="high" decoding="async" /><figcaption>{career.imageCaption}</figcaption></figure>
       ) : (
         <div class="type-panel" style="margin-bottom:2.5rem"><span class="type-big">{career.name}</span><p>{career.area} · {career.durationYears} años · {career.resolution}. Esta carrera no tiene fotografía oficial disponible: las imágenes publicadas por el instituto muestran menores y no se reproducen en este sitio.</p></div>
       )}

@@ -59,6 +59,23 @@ export interface Career {
 
 const s = (name: string, hours?: number): PlanSubject => ({ name, hours });
 
+/** Variantes responsive de la foto de carrera: -480/-768/-960 junto al
+    original 1280 (generadas por scripts/generate-career-variants.py).
+    El original queda como src (fallback) y og:image. */
+export const careerImageSrcset = (image: string): string => {
+  const base = image.replace(/\.webp$/, '');
+  return `${base}-480.webp 480w, ${base}-768.webp 768w, ${base}-960.webp 960w, ${image} 1280w`;
+};
+
+/** Ancho renderizado de la foto en tarjeta: 1 col ≤680, 2 col ≤1120,
+    3 col en container de 1320 (ver .career-cards en site.css). */
+export const CAREER_CARD_SIZES =
+  '(max-width: 680px) calc(100vw - 2.3rem), (max-width: 1120px) calc(50vw - 3.2rem), 425px';
+
+/** Ancho renderizado de la foto en la ficha: container completo. */
+export const CAREER_PHOTO_SIZES =
+  '(max-width: 680px) calc(100vw - 2.3rem), (max-width: 1432px) calc(100vw - 8vw), 1320px';
+
 export const careers: Career[] = [
   {
     slug: 'educacion-inicial',
