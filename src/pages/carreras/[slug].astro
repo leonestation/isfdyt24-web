@@ -10,12 +10,12 @@ const prev = idx > 0 ? careers[idx - 1] : undefined;
 const next = idx < careers.length - 1 ? careers[idx + 1] : undefined;
 const yearWords = ['Primer año', 'Segundo año', 'Tercer año', 'Cuarto año'];
 ---
-<SiteLayout title={career.name} description={`${career.title} — ${career.resolution}, ${career.durationYears} años, ${career.turns.join(', ')}. ISFDyT N.º 24, Bernal.`} active="/carreras/">
+<SiteLayout title={career.name} description={`${career.title} — ${career.resolution}, ${career.durationYears} años, ${career.turns.join(', ')}. ISFDyT N.º 24, Bernal.`} active="/carreras/" ogImage={career.image} ogImageAlt={career.imageCaption}>
   <PageHero crumbs={[{ label: 'Carreras', href: '/carreras/' }, { label: career.name }]} eyebrow={`${career.area} · Carrera ${career.index} de ${careers.length}${career.planPending ? ' · Nueva en 2027' : ''}`} title={career.name} lead={career.description} />
   <section class="section">
     <div class="container">
       {career.image ? (
-        <figure class="career-photo"><img src={career.image} alt={career.imageCaption} width="1280" height="720" /><figcaption>{career.imageCaption}</figcaption></figure>
+        <figure class="career-photo"><img src={career.image} alt={career.imageCaption} width="1280" height="720" fetchpriority="high" decoding="async" /><figcaption>{career.imageCaption}</figcaption></figure>
       ) : (
         <div class="type-panel" style="margin-bottom:2.5rem"><span class="type-big">{career.name}</span><p>{career.area} · {career.durationYears} años · {career.resolution}. Esta carrera no tiene fotografía oficial disponible: las imágenes publicadas por el instituto muestran menores y no se reproducen en este sitio.</p></div>
       )}
@@ -36,8 +36,8 @@ const yearWords = ['Primer año', 'Segundo año', 'Tercer año', 'Cuarto año'];
             <p>El instituto aún no publica el diseño curricular de esta carrera. Charla informativa para ingresantes 2027: miércoles 16/12/2026 a las 19:00, turno vespertino. Consultá en Secretaría.</p>
           </div>
           <div class="plan-download-actions">
-            <a class="button" href={career.officialUrl} target="_blank" rel="noopener">Página oficial de la carrera ↗</a>
-            <a class="text-link" href="https://isfdyt24-bue.infd.edu.ar/sitio/" target="_blank" rel="noopener">Sitio oficial del instituto ↗</a>
+            <a class="button" href={career.officialUrl} target="_blank" rel="noopener noreferrer">Página oficial de la carrera ↗</a>
+            <a class="text-link" href="https://isfdyt24-bue.infd.edu.ar/sitio/" target="_blank" rel="noopener noreferrer">Sitio oficial del instituto ↗</a>
           </div>
         </div>
       ) : (
@@ -49,7 +49,7 @@ const yearWords = ['Primer año', 'Segundo año', 'Tercer año', 'Cuarto año'];
           <div class="plan-download-actions">
             <a class="button" href={career.planPdf} download>{career.planPdfLabel?.replace(' (PDF)', '')} — Descargar PDF</a>
             {career.planPdf2 && <a class="button button--light" href={career.planPdf2} download>{career.planPdf2Label}</a>}
-            <a class="text-link" href="https://isfdyt24-bue.infd.edu.ar/sitio/" target="_blank" rel="noopener">Sitio oficial del instituto ↗</a>
+            <a class="text-link" href="https://isfdyt24-bue.infd.edu.ar/sitio/" target="_blank" rel="noopener noreferrer">Sitio oficial del instituto ↗</a>
           </div>
         </div>
       )}
