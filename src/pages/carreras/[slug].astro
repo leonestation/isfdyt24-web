@@ -13,12 +13,10 @@ const yearWords = ['Primer año', 'Segundo año', 'Tercer año', 'Cuarto año'];
 const seoName = careerSeoName[career.slug] ?? career.name;
 const turnos = career.turns.includes('Consultar en Secretaría') ? 'turno a confirmar en Secretaría' : `turno ${career.turns.join(', ').toLowerCase()}`;
 const shortResolution = career.resolution.replace(/RESOC-(\d{4})-(\d+).*/, (_m, y, n) => `Res. ${n}/${y.slice(2)}`);
-const seoDescription = career.planPending
-  ? `${seoName} gratis en Bernal, Quilmes: apertura 2027, ${career.durationYears} años, ${turnos}. Inscripción 2027 en el ISFDyT N.º 24, plan oficial en preparación.`
-  : `${seoName} gratis en Bernal, Quilmes: ${career.durationYears} años, ${turnos}, título ${career.title}. Plan oficial ${shortResolution}, inscripción 2027.`;
+const seoDescription = `${seoName} gratis en Bernal, Quilmes: ${career.durationYears} años, ${turnos}, título ${career.title}. Plan oficial ${shortResolution}, inscripción 2027.`;
 ---
 <SiteLayout title={`${seoName} en Bernal | ISFDyT N.º 24`} description={seoDescription} active="/carreras/" ogImage={career.image} ogImageAlt={career.imageCaption} ogImageWidth={1280} ogImageHeight={career.slug === 'idioma-ingles' ? 854 : 720} breadcrumbLabel={career.name} structuredData={[courseSchema(career)]}>
-  <PageHero crumbs={[{ label: 'Carreras', href: '/carreras/' }, { label: career.name }]} eyebrow={`${career.area} · Carrera ${career.index} de ${careers.length}${career.planPending ? ' · Nueva en 2027' : ''}`} title={career.name} lead={career.description} />
+  <PageHero crumbs={[{ label: 'Carreras', href: '/carreras/' }, { label: career.name }]} eyebrow={`${career.area} · Carrera ${career.index} de ${careers.length}${career.newIn2027 ? ' · Nueva en 2027' : ''}`} title={career.name} lead={career.description} />
   <section class="section">
     <div class="container">
       {career.image ? (
@@ -36,18 +34,6 @@ const seoDescription = career.planPending
       </dl>
       {career.totalHoursNote && <p class="muted" style="margin-top:1rem">{career.totalHoursNote}</p>}
 
-      {career.planPending ? (
-        <div class="plan-download">
-          <div>
-            <strong>Plan oficial en preparación</strong>
-            <p>El instituto aún no publica el diseño curricular de esta carrera. Charla informativa para ingresantes 2027: miércoles 16/12/2026 a las 19:00, turno vespertino. Consultá en Secretaría.</p>
-          </div>
-          <div class="plan-download-actions">
-            <a class="button" href={career.officialUrl} target="_blank" rel="noopener noreferrer">Página oficial de la carrera ↗</a>
-            <a class="text-link" href="https://isfdyt24-bue.infd.edu.ar/sitio/" target="_blank" rel="noopener noreferrer">Sitio oficial del instituto ↗</a>
-          </div>
-        </div>
-      ) : (
         <div class="plan-download">
           <div>
             <strong>Plan oficial completo</strong>
@@ -59,12 +45,8 @@ const seoDescription = career.planPending
             <a class="text-link" href="https://isfdyt24-bue.infd.edu.ar/sitio/" target="_blank" rel="noopener noreferrer">Sitio oficial del instituto ↗</a>
           </div>
         </div>
-      )}
 
-      {career.planPending ? (
-        <div class="section-heading" style="margin-top:4rem"><div><span class="eyebrow">Plan de estudios</span><h2>Qué se cursa, año por año.</h2></div><p>El plan de estudios se publica en esta ficha cuando el instituto difunda el diseño curricular oficial. No se publica una nómina de materias sin fuente oficial.</p></div>
-      ) : (
-      <>
+
       <div class="section-heading" style="margin-top:4rem"><div><span class="eyebrow">Plan de estudios</span><h2>Qué se cursa, año por año.</h2></div><p>Unidades curriculares del diseño oficial vigente. Las cargas horarias corresponden al diseño oficial.</p></div>
 
       <div class="plan-summary" aria-label="Resumen del plan por año">
@@ -96,8 +78,7 @@ const seoDescription = career.planPending
       </div>
 
       <p class="muted" style="margin-top:2rem">Fuente: diseño curricular oficial de la DGCyE ({career.resolution}). El PDF original completo está disponible para descargar arriba. Los planes pueden actualizarse por resolución de la DGCyE; ante cualquier diferencia, rige el diseño oficial vigente.</p>
-      </>
-      )}
+
 
       <section id="comparador" class="compare-section" aria-label="Comparar carreras">
         <div class="section-heading" style="margin-top:4rem"><div><span class="eyebrow">Comparador</span><h2>Comparar carreras.</h2></div><p>Elegí hasta 3 carreras para compararlas lado a lado.</p></div>

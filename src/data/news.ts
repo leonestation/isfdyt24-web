@@ -26,7 +26,7 @@ export const news: NewsItem[] = [
       'A partir de 2027 el instituto suma la Tecnicatura Superior en Ciencia de Datos e Inteligencia Artificial, de 3 años y turno vespertino.',
     body: [
       'A partir de 2027, el ISFDyT N.º 24 incorpora una nueva propuesta de formación: la Tecnicatura Superior en Ciencia de Datos e Inteligencia Artificial, de 3 años y turno vespertino.',
-      'La inscripción 2027 está abierta desde el 24/11/2026, solo presencial. La charla informativa para ingresantes es el miércoles 16 de diciembre a las 19:00. El diseño curricular oficial se publica cuando el instituto lo difunda.',
+      'La inscripción 2027 está abierta desde el 24/11/2026, solo presencial. La charla informativa para ingresantes es el miércoles 16 de diciembre a las 19:00. El plan oficial es el diseño curricular RESOC-2022-2730-GDEBA-DGCYE (rectificado en 2025): 1.408 horas reloj en 6 cuatrimestres, con prácticas profesionalizantes desde el primer año. El plan completo, año por año, está en la ficha de la carrera.',
     ],
     source: 'Sitio oficial del instituto',
     sourceUrl:

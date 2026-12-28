@@ -59,7 +59,7 @@ export const admission = {
     },
     {
       q: '¿Ciencia de Datos e Inteligencia Artificial abre inscripción 2027?',
-      a: 'Sí. La nueva Tecnicatura Superior en Ciencia de Datos e Inteligencia Artificial abre en 2027, turno vespertino, con inscripción desde el 24/11/2026. Charla informativa: miércoles 16/12 a las 19:00. El plan oficial se publica cuando el instituto lo difunda.',
+      a: 'Sí. La nueva Tecnicatura Superior en Ciencia de Datos e Inteligencia Artificial abre en 2027, turno vespertino, con inscripción desde el 24/11/2026. Charla informativa: miércoles 16/12 a las 19:00. El plan oficial (RESOC-2022-2730-GDEBA-DGCYE) es de 1.408 horas reloj en 3 años; está completo en la ficha de la carrera.',
     },
     {
       q: '¿Las carreras son gratuitas?',

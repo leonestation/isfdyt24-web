@@ -6,8 +6,8 @@
 // Fuentes: Res. 4154/07, Res. 4157/07, RESOC-2025-5882-GDEBA-DGCYE,
 // RESOC-2022-3605/3607/3610, Res. 1860/17 (+ anexo de caja curricular),
 // Res. 6790/19 (Anexo I, IF-2019-36021554-GDEBA-CPEYTDGCYE).
-// Ciencia de Datos e IA (apertura 2027): sin diseño publicado por el
-// instituto a la fecha — ver la entrada (planPending).
+// Ciencia de Datos e IA (apertura 2027): diseño RESOC-2022-2730-GDEBA-DGCYE,
+// rectificado por RESOC-2025-6189-GDEBA-DGCYE (anexo IF-2025-41358439).
 
 export interface PlanSubject {
   name: string;
@@ -44,16 +44,13 @@ export interface Career {
   plan: PlanYear[];
   planSource: string;
   // PDF original del diseño curricular (DGCyE), servido desde el sitio.
-  // Ausente cuando el instituto aún no publica el diseño (planPending).
+  // Ausente solo si no hay diseño publicado.
   planPdf?: string;
   planPdfLabel?: string;
   planPdf2?: string;
   planPdf2Label?: string;
-  /** v1.3.0: carrera nueva cuyo diseño curricular aún no publica el
-      instituto: se muestra sin plan ni PDF, con enlace a la página
-      oficial de la carrera. Nunca se inventan materias, horas ni
-      resolución. */
-  planPending?: boolean;
+  /** Carrera de apertura 2027: se marca «Nueva en 2027» en la ficha. */
+  newIn2027?: boolean;
   officialUrl?: string;
 }
 
@@ -776,24 +773,25 @@ export const careers: Career[] = [
   },
   {
     slug: 'ciencia-de-datos-e-ia',
+    planPdf: '/assets/planes/plan-ciencia-de-datos-e-ia-res-2730-22.pdf',
+    planPdfLabel: 'Plan oficial Res. 2730/22 (PDF)',
     index: '09',
     name: 'Ciencia de Datos e Inteligencia Artificial',
     title: 'Técnico/a Superior en Ciencia de Datos e Inteligencia Artificial',
     area: 'Formación técnica',
     areaSlug: 'tecnica',
     durationYears: 3,
-    // v1.3.0 — APERTURA 2027 (fuentes verificadas 10/12/2026): afiche
-    // oficial en la portada del sitio oficial (27/11/2026), página oficial
-    // propia (02/12/2026) y anuncios en Facebook (20/11/2026) e Instagram
-    // @cipesdequilmes (26/11/2026). Verificado: 3 años, vespertino,
-    // inscripción desde el 24/11/2026, charla informativa miércoles
-    // 16/12/2026 a las 19:00. NO publicado por el instituto: resolución,
-    // carga horaria, nómina de materias y PDF del diseño — no se copian
-    // de otros institutos (hay diseños distintos con el mismo nombre).
-    resolution: 'A confirmar',
-    hoursLabel: 'A confirmar',
+    // APERTURA 2027 en el instituto (verificado 10/12/2026: afiche y página
+    // oficial, 3 años, vespertino, inscripción desde el 24/11/2026, charla
+    // 16/12/2026 19:00). Diseño curricular provincial: RESOC-2022-2730-
+    // GDEBA-DGCYE (20/10/2022), rectificado por RESOC-2025-6189-GDEBA-DGCYE
+    // (20/11/2025, anexo IF-2025-41358439-GDEBA-DESFTDGCYE). Modalidad
+    // presencial, 6 cuatrimestres, 1.408 horas reloj (448 + 480 + 480).
+    // Horas por unidad: módulos semanales × 16 semanas del cuatrimestre.
+    resolution: 'RESOC-2022-2730-GDEBA-DGCYE (rectif. RESOC-2025-6189)',
+    totalHours: 1408,
     totalHoursNote:
-      'La carga horaria total y el diseño curricular se publican cuando el instituto difunda el plan oficial. Consultar en Secretaría.',
+      '448 + 480 + 480 horas reloj por año. Plan de 6 cuatrimestres, modalidad presencial, con prácticas profesionalizantes desde el primer año.',
     turns: ['Vespertino'],
     free: true,
     description:
@@ -801,11 +799,53 @@ export const careers: Career[] = [
     image: '/assets/carreras/ciencia-datos-gen.webp',
     imageCaption: 'Tablero de análisis de datos y red neuronal.',
     color: '#0e7490',
-    planSource: 'A publicar por el instituto.',
-    plan: [],
-    planPending: true,
+    planSource:
+      'Diseño curricular RESOC-2022-2730-GDEBA-DGCYE, rectificado por RESOC-2025-6189-GDEBA-DGCYE (anexo IF-2025-41358439-GDEBA-DESFTDGCYE), estructura curricular por año.',
+    newIn2027: true,
     officialUrl:
       'https://isfdyt24-bue.infd.edu.ar/sitio/tecnicatura-superior-en-ciencia-de-datos-e-inteligencia-artificial/',
+    plan: [
+      {
+        year: 1,
+        hours: 448,
+        subjects: [
+          s('Lógica Computacional', 64),
+          s('Administración y Gestión de Bases de Datos', 64),
+          s('Elementos de Análisis Matemático', 64),
+          s('Estadística y Probabilidades para Gestión de Datos', 64),
+          s('Inglés para Ciencia de Datos e IA 1', 32),
+          s('Inglés para Ciencia de Datos e IA 2', 32),
+          s('Técnicas de Programación', 64),
+          s('Práctica Profesionalizante: Aproximación al Campo Laboral', 64),
+        ],
+      },
+      {
+        year: 2,
+        hours: 480,
+        subjects: [
+          s('Desarrollo de Sistemas de Inteligencia Artificial', 80),
+          s('Modelizado de Minería de Datos', 80),
+          s('Técnicas de Procesamiento del Habla', 64),
+          s('Procesamiento de Aprendizaje Automático', 64),
+          s('Ciencia de Datos', 96),
+          s('Práctica Profesionalizante: Análisis y Exploración de Datos', 96),
+        ],
+      },
+      {
+        year: 3,
+        hours: 480,
+        subjects: [
+          s('Gestión de Proyectos', 32),
+          s('Taller de Comunicación', 32),
+          s('Seminario de Actualización', 112),
+          s('Técnicas de Procesamiento Digital de Imágenes', 112),
+          s('Práctica Profesionalizante: Modelizado de Sistemas de IA', 64),
+          s('Práctica Profesionalizante: Proyecto Integrador', 64),
+          s('Tecnología y Ambiente', 32),
+          s('Trabajo, Tecnología y Sociedad', 32),
+        ],
+      },
+    ],
   },
 ];
 
