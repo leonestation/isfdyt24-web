@@ -85,6 +85,20 @@ const jsonLd = {
       ? <meta name="robots" content="noindex, follow" />
       : <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />}
     <title>{pageTitle}</title>
+    <script is:inline>
+      // Modo visual sin parpadeo: elección guardada o, en la primera
+      // visita, noche si el sistema prefiere oscuro y día en caso contrario.
+      (function () {
+        var mode = null;
+        try { mode = localStorage.getItem('isfdyt24-mode'); } catch (e) {}
+        if (mode !== 'dia' && mode !== 'tarde' && mode !== 'noche') {
+          mode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'noche' : 'dia';
+        }
+        document.documentElement.dataset.mode = mode;
+        var theme = document.querySelector('meta[name="theme-color"]');
+        if (theme) theme.setAttribute('content', mode === 'noche' ? '#07182e' : mode === 'tarde' ? '#f6e8d2' : '#f5f0e4');
+      })();
+    </script>
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <link rel="icon" type="image/png" href="/assets/brand/favicon-99.png" />
     <link rel="apple-touch-icon" href="/assets/brand/favicon-99.png" />
@@ -113,12 +127,14 @@ const jsonLd = {
           ))}
           <a class="nav-cta" href="/ingresantes/">Inscripción 2027 <span aria-hidden="true">→</span></a>
         </nav>
+        <div class="mode-switch mode-switch--desktop" role="radiogroup" aria-label="Modo visual"><button type="button" role="radio" aria-checked="false" data-mode-set="dia" aria-label="Modo día" title="Día"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19"/></svg></button><button type="button" role="radio" aria-checked="false" data-mode-set="tarde" aria-label="Modo tarde" title="Tarde"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17a6 6 0 0 1 12 0"/><path d="M12 5.5V8M4.6 8.6l1.7 1.7M19.4 8.6l-1.7 1.7M2.5 17h19M5 20.8h14"/></svg></button><button type="button" role="radio" aria-checked="false" data-mode-set="noche" aria-label="Modo noche" title="Noche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg></button></div>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-navigation" data-menu-toggle><span class="sr-only">Abrir menú</span><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></button>
       </div>
       <nav id="mobile-navigation" class="mobile-panel container" aria-label="Navegación móvil" data-mobile-panel data-open="false">
         {navGroups.map((group) => (
           <div class="mobile-group"><strong>{group.label}</strong>{group.links.map((link) => <a href={link.href} aria-current={active === link.href ? 'page' : undefined}>{link.label}</a>)}</div>
         ))}
+        <div class="mode-switch-row"><span>Modo visual</span><div class="mode-switch mode-switch--mobile" role="radiogroup" aria-label="Modo visual"><button type="button" role="radio" aria-checked="false" data-mode-set="dia" aria-label="Modo día" title="Día"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19"/></svg></button><button type="button" role="radio" aria-checked="false" data-mode-set="tarde" aria-label="Modo tarde" title="Tarde"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17a6 6 0 0 1 12 0"/><path d="M12 5.5V8M4.6 8.6l1.7 1.7M19.4 8.6l-1.7 1.7M2.5 17h19M5 20.8h14"/></svg></button><button type="button" role="radio" aria-checked="false" data-mode-set="noche" aria-label="Modo noche" title="Noche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg></button></div></div>
         <a class="mobile-cta" href="/ingresantes/">Inscripción 2027</a>
       </nav>
     </header>

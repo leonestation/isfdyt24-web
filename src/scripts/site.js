@@ -762,3 +762,41 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     updatePx();
   }
 }
+
+// Modo visual Día / Tarde / Noche: el modo inicial lo aplica el script
+// inline del <head> (sin parpadeo); acá se sincroniza el selector y se
+// guarda la elección. Flechas mueven entre opciones (radiogroup).
+{
+  const MODES = ['dia', 'tarde', 'noche'];
+  const THEME = { dia: '#f5f0e4', tarde: '#f6e8d2', noche: '#07182e' };
+  const buttons = [...document.querySelectorAll('[data-mode-set]')];
+  const sync = () => {
+    const current = document.documentElement.dataset.mode || 'dia';
+    buttons.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.modeSet === current)));
+  };
+  const apply = (mode) => {
+    if (!MODES.includes(mode)) return;
+    const root = document.documentElement;
+    if (root.dataset.mode !== mode) {
+      root.classList.add('theming');
+      root.dataset.mode = mode;
+      window.setTimeout(() => root.classList.remove('theming'), 420);
+    }
+    try { localStorage.setItem('isfdyt24-mode', mode); } catch (e) { /* sin storage: queda solo en esta página */ }
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME[mode]);
+    sync();
+  };
+  buttons.forEach((b) => {
+    b.addEventListener('click', () => apply(b.dataset.modeSet));
+    b.addEventListener('keydown', (event) => {
+      if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(event.key)) return;
+      event.preventDefault();
+      const group = [...b.parentElement.querySelectorAll('[data-mode-set]')];
+      const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1;
+      const next = group[(group.indexOf(b) + step + group.length) % group.length];
+      next.focus();
+      apply(next.dataset.modeSet);
+    });
+  });
+  sync();
+}

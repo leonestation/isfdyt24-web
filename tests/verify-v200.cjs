@@ -95,6 +95,7 @@ const PDFS = [
   '/assets/planes/plan-primaria-res-4157-07.pdf',
   '/assets/planes/plan-quimica-res-3610-22.pdf',
   '/assets/planes/plan-sistemas-res-6790-19.pdf',
+  '/assets/planes/plan-ciencia-de-datos-e-ia-res-2730-22.pdf',
 ];
 
 const videoInfo = (page) => page.evaluate(() => {
@@ -293,7 +294,7 @@ const transferBytes = (page) => page.evaluate(() => {
     const cs = (sel, prop) => { const el = document.querySelector(sel); return el ? getComputedStyle(el)[prop] : ''; };
     const rect = (sel) => { const el = document.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top) }; };
     return {
-      bodyBg: cs('body','backgroundColor'), heroBg: cs('.hero','backgroundColor'),
+      bodyBg: cs('body','backgroundColor'), heroBg: cs('.hero','backgroundImage'),
       h1: document.querySelector('.hero h1')?.textContent.replace(/\s+/g,' ').trim() || '',
       h1Font: cs('.hero h1','fontFamily'), h1Color: cs('.hero h1','color'), h1Size: parseFloat(cs('.hero h1','fontSize')),
       em: document.querySelector('.hero h1 em')?.textContent.trim() || '', emColor: cs('.hero h1 em','color'), emStyle: cs('.hero h1 em','fontStyle'),
@@ -302,20 +303,20 @@ const transferBytes = (page) => page.evaluate(() => {
       caption: document.querySelector('.hero-photo figcaption')?.textContent || '',
       cardBg: cs('.careers-section .career-card','backgroundColor'), cardBorder: cs('.careers-section .career-card','borderTopColor'),
       areaColor: cs('.careers-section .career-area','color'), nameFont: cs('.careers-section .career-name','fontFamily'),
-      statsBg: cs('.stats-strip','backgroundColor'), statColor: cs('.stat strong','color'), statFont: cs('.stat strong','fontFamily'),
-      quick: document.querySelectorAll('.quick-info article').length, footerBg: cs('.site-footer','backgroundColor'),
+      statsBg: cs('.stats-strip','backgroundImage'), statColor: cs('.stat strong','color'), statFont: cs('.stat strong','fontFamily'),
+      quick: document.querySelectorAll('.quick-info article').length, footerBg: cs('.site-footer','backgroundImage'),
       canvas: !!document.querySelector('[data-hero-canvas], .hero-aurora, .careers-section--dark'),
       heroRect: rect('.hero'), careersRect: rect('.careers-section'), statsRect: rect('.stats-strip'),
     };
   });
-  check('v2.0.0 editorial: fondo crema, hero claro (sin navy de versiones previas)', editorial.bodyBg === 'rgb(251, 250, 247)' && editorial.heroBg === 'rgb(251, 250, 247)', JSON.stringify({body:editorial.bodyBg,hero:editorial.heroBg}));
+  check('editorial día: fondo crema apenas oscuro, hero claro con cielo diurno', editorial.bodyBg === 'rgb(245, 240, 228)' && editorial.heroBg.includes('rgb(249, 244, 232)'), JSON.stringify({body:editorial.bodyBg,hero:editorial.heroBg}));
   check('v2.0.0 editorial: H1 serif navy grande «Formá tu futuro en Bernal»', editorial.h1.includes('Formá tu') && editorial.h1.includes('futuro') && editorial.h1.includes('en Bernal') && /Baskerville|Georgia|serif/i.test(editorial.h1Font) && editorial.h1Color === 'rgb(4, 29, 56)' && editorial.h1Size >= 48, JSON.stringify(editorial));
-  check('v2.0.0 editorial: «futuro» dorado itálica con contraste AA', editorial.em === 'futuro' && editorial.emStyle === 'italic' && contrastRatio(parseRgb(editorial.emColor), parseRgb(editorial.heroBg)) >= 4.5, `${editorial.emColor} ratio=${contrastRatio(parseRgb(editorial.emColor), parseRgb(editorial.heroBg)).toFixed(2)}`);
-  check('v2.0.0 editorial: lead AA sobre crema', contrastRatio(parseRgb(editorial.leadColor), parseRgb(editorial.heroBg)) >= 4.5, `${editorial.leadColor} ratio=${contrastRatio(parseRgb(editorial.leadColor), parseRgb(editorial.heroBg)).toFixed(2)}`);
+  check('v2.0.0 editorial: «futuro» dorado itálica con contraste AA', editorial.em === 'futuro' && editorial.emStyle === 'italic' && contrastRatio(parseRgb(editorial.emColor), parseRgb(editorial.bodyBg)) >= 4.5, `${editorial.emColor} ratio=${contrastRatio(parseRgb(editorial.emColor), parseRgb(editorial.bodyBg)).toFixed(2)}`);
+  check('v2.0.0 editorial: lead AA sobre crema', contrastRatio(parseRgb(editorial.leadColor), parseRgb(editorial.bodyBg)) >= 4.5, `${editorial.leadColor} ratio=${contrastRatio(parseRgb(editorial.leadColor), parseRgb(editorial.bodyBg)).toFixed(2)}`);
   check('v2.0.0 editorial: 3 datos con iconos + tarjeta Desde 1968', editorial.facts === 3 && editorial.heritage.includes('Desde 1968') && editorial.heritage.includes('Más de 55 años'), JSON.stringify({facts:editorial.facts,heritage:editorial.heritage}));
-  check('v2.0.0 editorial: tarjetas blancas, área dorada AA, nombre serif', editorial.cardBg === 'rgb(255, 255, 255)' && contrastRatio(parseRgb(editorial.areaColor), parseRgb(editorial.cardBg)) >= 4.5 && /Baskerville|Georgia|serif/i.test(editorial.nameFont), JSON.stringify({card:editorial.cardBg,area:editorial.areaColor,ratio:contrastRatio(parseRgb(editorial.areaColor), parseRgb(editorial.cardBg)).toFixed(2),font:editorial.nameFont}));
-  check('v2.0.0 editorial: stats navy con números dorados serif AA', editorial.statsBg === 'rgb(4, 29, 56)' && /Baskerville|Georgia|serif/i.test(editorial.statFont) && contrastRatio(parseRgb(editorial.statColor), parseRgb(editorial.statsBg)) >= 4.5, JSON.stringify({bg:editorial.statsBg,color:editorial.statColor,ratio:contrastRatio(parseRgb(editorial.statColor), parseRgb(editorial.statsBg)).toFixed(2)}));
-  check('v2.0.0 editorial: 3 columnas rápidas y pie navy', editorial.quick === 3 && editorial.footerBg === 'rgb(4, 29, 56)', JSON.stringify({quick:editorial.quick,footer:editorial.footerBg}));
+  check('editorial día: tarjetas crema claro, área dorada AA, nombre serif', editorial.cardBg === 'rgb(253, 250, 242)' && contrastRatio(parseRgb(editorial.areaColor), parseRgb(editorial.cardBg)) >= 4.5 && /Baskerville|Georgia|serif/i.test(editorial.nameFont), JSON.stringify({card:editorial.cardBg,area:editorial.areaColor,ratio:contrastRatio(parseRgb(editorial.areaColor), parseRgb(editorial.cardBg)).toFixed(2),font:editorial.nameFont}));
+  check('editorial: stats navy con números dorados serif AA', editorial.statsBg.includes('rgb(4, 29, 56)') && /Baskerville|Georgia|serif/i.test(editorial.statFont) && contrastRatio(parseRgb(editorial.statColor), [4, 29, 56]) >= 4.5, JSON.stringify({bg:editorial.statsBg,color:editorial.statColor,ratio:contrastRatio(parseRgb(editorial.statColor), [4, 29, 56]).toFixed(2)}));
+  check('editorial: 3 columnas rápidas y pie navy', editorial.quick === 3 && editorial.footerBg.includes('rgb(4, 29, 56)'), JSON.stringify({quick:editorial.quick,footer:editorial.footerBg}));
   check('v2.0.0 editorial: sin canvas/aurora/carreras oscuras de versiones previas', editorial.canvas === false, String(editorial.canvas));
 
   // P2-05: día una sola vez por tarjeta (home).
@@ -329,7 +330,7 @@ const transferBytes = (page) => page.evaluate(() => {
     const imgs = [...document.querySelectorAll('.career-card-photo img')].map((i) => ({ w: i.getAttribute('width'), h: i.getAttribute('height') }));
     return { bg: cs.backgroundImage, bgColor: cs.backgroundColor, imgs };
   });
-  check('P2-12: skeleton neutro en .career-card-photo (no blanco, no celeste)', skel.bg.includes('gradient') || skel.bgColor === 'rgb(246, 241, 232)' || skel.bgColor === 'rgb(238, 241, 242)', `${skel.bg.slice(0, 40)} ${skel.bgColor}`);
+  check('P2-12: skeleton neutro en .career-card-photo (no blanco, no celeste)', skel.bg.includes('gradient') || skel.bgColor === 'rgb(237, 227, 207)' || skel.bgColor === 'rgb(246, 241, 232)', `${skel.bg.slice(0, 40)} ${skel.bgColor}`);
   check('v1.4.0 P2-12: imgs de carrera con width/height 1280×720', skel.imgs.every((i) => i.w === '1280' && i.h === '720'), JSON.stringify(skel.imgs.slice(0, 2)));
 
   // P1-03 comparador en índice: 3 máx., aviso al 4.º, tabla correcta.
@@ -444,7 +445,7 @@ const transferBytes = (page) => page.evaluate(() => {
     if (res.status() === 200) okPdfs++;
     else console.log(`  pdf ${p} → ${res.status()}`);
   }
-  check('regresión: 10/10 PDFs 200 (9 planes + planilla)', okPdfs === PDFS.length, `${okPdfs}/${PDFS.length}`);
+  check('regresión: 11/11 PDFs 200 (10 planes + planilla)', okPdfs === PDFS.length, `${okPdfs}/${PDFS.length}`);
   const planilla = await req.get(BASE + '/assets/planes/planilla-inscripcion-2027.pdf');
   const planillaBuf = await planilla.body();
   check('P1-04: planilla 200 y es el PDF (556.280 B)', planilla.status() === 200 && planillaBuf.length === 556280 && planillaBuf.slice(0, 4).toString() === '%PDF', `${planillaBuf.length} B`);
@@ -786,7 +787,7 @@ const transferBytes = (page) => page.evaluate(() => {
   const clsBefore = await mob.evaluate(() => {
     const el = document.querySelector('.career-card-photo');
     const cs = getComputedStyle(el);
-    return { neutral: cs.backgroundColor === 'rgb(246, 241, 232)' || cs.backgroundColor === 'rgb(238, 241, 242)' || cs.backgroundImage.includes('gradient') };
+    return { neutral: cs.backgroundColor === 'rgb(237, 227, 207)' || cs.backgroundColor === 'rgb(246, 241, 232)' || cs.backgroundImage.includes('gradient') };
   });
   check('P2-12 móvil: skeleton neutro visible sin scroll', clsBefore.neutral);
   await mob.evaluate(async () => {
@@ -829,15 +830,18 @@ const transferBytes = (page) => page.evaluate(() => {
       return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
     };
     const bgOf = (el) => {
-      // v1.1.0: el hero y la sección de carreras son navy con gradiente
-      // (backgroundColor computado = transparente); el fondo real es navy.
+      // Fondo real: color sólido o paradas del degradado (hero/bandas
+      // usan background-image; backgroundColor computado = transparente).
       let n = el;
       while (n) {
-        const bg = getComputedStyle(n).backgroundColor;
-        if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') return bg;
+        const cs = getComputedStyle(n);
+        const stops = [...String(cs.backgroundImage || '').matchAll(/rgba?\([^)]+\)/g)].map((m) => m[0]).filter((s) => !s.startsWith('rgba(0, 0, 0, 0'));
+        if (stops.length) return stops;
+        const bg = cs.backgroundColor;
+        if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') return [bg];
         n = n.parentElement;
       }
-      return 'rgb(251, 250, 247)';
+      return ['rgb(245, 240, 228)'];
     };
     const out = {};
     const pairs = [
@@ -848,7 +852,7 @@ const transferBytes = (page) => page.evaluate(() => {
     for (const [name, sel] of pairs) {
       const el = document.querySelector(sel);
       if (!el) { out[name] = null; continue; }
-      out[name] = Number(ratio(getComputedStyle(el).color, bgOf(el)).toFixed(2));
+      out[name] = Number(Math.min(...bgOf(el).map((bg) => ratio(getComputedStyle(el).color, bg))).toFixed(2));
     }
     return out;
   });
@@ -917,7 +921,7 @@ const transferBytes = (page) => page.evaluate(() => {
     };
   });
   check('P1-08 Slow 4G: título + CTAs + póster visibles a los 3 s', slow3s.h1Visible && slow3s.ctaVisible && slow3s.poster.includes('instituto-entrada-real-poster.jpg'), JSON.stringify(slow3s));
-  check('regresión: FOUC 0 en Slow 4G (fondo papel desde el inicio)', slow3s.bodyBg === 'rgb(251, 250, 247)', slow3s.bodyBg);
+  check('regresión: FOUC 0 en Slow 4G (fondo papel desde el inicio)', slow3s.bodyBg === 'rgb(245, 240, 228)', slow3s.bodyBg);
   let loaded = false;
   for (let i = 0; i < 30; i++) {
     loaded = await slow.evaluate(() => document.readyState === 'complete');
@@ -945,7 +949,7 @@ const transferBytes = (page) => page.evaluate(() => {
     };
   });
   check('v2.0.0 limpieza: sin aurora/canvas/carreras oscuras/numeral gigante', !clean200.aurora && !clean200.canvas && !clean200.darkCareers && !clean200.giant, JSON.stringify(clean200));
-  check('v2.0.0 limpieza: tarjeta blanca sin glass/backdrop', clean200.cardBg === 'rgb(255, 255, 255)' && (clean200.backdrop === 'none' || clean200.backdrop === ''), JSON.stringify(clean200));
+  check('limpieza: tarjeta crema sin glass/backdrop', clean200.cardBg === 'rgb(253, 250, 242)' && (clean200.backdrop === 'none' || clean200.backdrop === ''), JSON.stringify(clean200));
   check('v2.0.0 limpieza: CSS muerto futurista fuera del bundle', clean200.dead.length === 0, JSON.stringify(clean200.dead));
   await v1p.locator('.career-card').first().scrollIntoViewIfNeeded();
   await v1p.waitForTimeout(300);
@@ -1311,9 +1315,11 @@ const transferBytes = (page) => page.evaluate(() => {
     };
   });
   check('v1.3 A-04: ficha nueva H1 + «Nueva en 2027» en el eyebrow', ficha130.h1.includes('Ciencia de Datos') && ficha130.eyebrow.includes('Nueva en 2027'), `${ficha130.h1} | ${ficha130.eyebrow}`);
-  check('v1.3 A-04: ficha nueva «Plan oficial en preparación» + charla 16/12, sin PDF inventado', ficha130.body.includes('Plan oficial en preparación') && ficha130.body.includes('16/12') && !ficha130.hasPlanPdfLink, `hasPlanPdfLink=${ficha130.hasPlanPdfLink}`);
-  check('v1.3 A-04: ficha nueva enlaza a la página oficial de la carrera', ficha130.hasOfficialLink, '');
-  check('v1.3 A-04: ficha nueva sin pestañas de plan (plan vacío, no roto)', !ficha130.hasPlanTabs, '');
+  // 28/12/2026: Leo aportó el diseño oficial (RESOC-2022-2730, rectif.
+  // RESOC-2025-6189): la ficha ya muestra plan completo, horas y PDF.
+  check('A-04: ficha Ciencia de Datos con plan oficial RESOC-2022-2730 y 1.408 hs, sin «en preparación»', ficha130.body.includes('RESOC-2022-2730') && ficha130.body.includes('1.408 hs') && !ficha130.body.includes('Plan oficial en preparación'), '');
+  check('A-04: ficha Ciencia de Datos con descarga del PDF oficial del plan', ficha130.hasPlanPdfLink, `hasPlanPdfLink=${ficha130.hasPlanPdfLink}`);
+  check('A-04: ficha Ciencia de Datos con pestañas de plan por año', ficha130.hasPlanTabs, '');
   check('v1.3 A-04: imagen ciencia-datos-gen.webp 200 y cargada', ficha130.imgSt === 200 && ficha130.imgOk, `st=${ficha130.imgSt} ok=${ficha130.imgOk}`);
   // A-04: filtro técnica → 2 carreras; comparador con la nueva (horas «A confirmar»).
   await p130.goto(BASE + '/carreras/', { waitUntil: 'domcontentloaded' });
@@ -1331,7 +1337,7 @@ const transferBytes = (page) => page.evaluate(() => {
   await p130.click('[data-compare-show]');
   await p130.waitForTimeout(600);
   const cmp130 = await p130.evaluate(() => document.querySelector('[data-compare-table]')?.textContent || '');
-  check('v1.3 A-04: comparador con la nueva carrera muestra «A confirmar» en carga horaria', cmp130.includes('Ciencia de Datos') && cmp130.includes('A confirmar'), cmp130.slice(0, 200));
+  check('A-04: comparador con Ciencia de Datos muestra 1.408 hs', cmp130.includes('Ciencia de Datos') && cmp130.includes('1.408'), cmp130.slice(0, 200));
   // A-05: charlas 14–18/12 marcadas en la grilla; banner sin «las confirma Secretaría».
   await p130.goto(BASE + '/calendario/', { waitUntil: 'domcontentloaded' });
   await p130.waitForTimeout(2000);
@@ -1576,6 +1582,66 @@ const transferBytes = (page) => page.evaluate(() => {
   const slowReqs = await slowPage.evaluate(() => performance.getEntriesByType('resource').filter((r) => r.name.includes('hero-inst-')).map((r) => r.name.split('/').pop()));
   check('v1.4.1 conexión 3g: toma 2 no se precarga en los primeros 5 s', slowReqs.every((u) => !u.includes('-2.mp4')), JSON.stringify(slowReqs));
   await slowCtx.close();
+
+
+  // ---------- MODOS VISUALES Día/Tarde/Noche (28/12/2026) ----------
+  // Selector en header, persistencia, primera visita según sistema y
+  // contraste AA medido con interacción real en los tres modos
+  // (matriz completa en sistema/05-pruebas/contraste-modos.md).
+  {
+    const ctxM = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
+    const pm = await ctxM.newPage(); watch(pm, 'modos');
+    await pm.goto(BASE + '/', { waitUntil: 'domcontentloaded' }); await pm.waitForTimeout(800);
+    const init = await pm.evaluate(() => ({
+      mode: document.documentElement.dataset.mode,
+      buttons: document.querySelectorAll('.mode-switch--desktop [data-mode-set]').length,
+      checked: document.querySelector('.mode-switch--desktop [aria-checked="true"]')?.dataset.modeSet,
+    }));
+    check('modos: primera visita (sistema claro) = día, selector con 3 opciones', init.mode === 'dia' && init.buttons === 3 && init.checked === 'dia', JSON.stringify(init));
+    await pm.click('.mode-switch--desktop [data-mode-set="noche"]'); await pm.waitForTimeout(600);
+    const noche = await pm.evaluate(() => ({
+      mode: document.documentElement.dataset.mode,
+      saved: localStorage.getItem('isfdyt24-mode'),
+      checked: document.querySelector('.mode-switch--desktop [aria-checked="true"]')?.dataset.modeSet,
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+    }));
+    check('modos: clic Noche aplica, guarda y marca activo', noche.mode === 'noche' && noche.saved === 'noche' && noche.checked === 'noche', JSON.stringify(noche));
+    await pm.reload({ waitUntil: 'domcontentloaded' }); await pm.waitForTimeout(600);
+    const persisted = await pm.evaluate(() => document.documentElement.dataset.mode);
+    check('modos: la elección persiste al recargar (sin parpadeo)', persisted === 'noche', persisted);
+    // Contraste medido por modo: botón primario, selección y tile primario en hover
+    const measureMode = async (mode) => {
+      await pm.click(`.mode-switch--desktop [data-mode-set="${mode}"]`); await pm.waitForTimeout(600);
+      await pm.locator('.mosaic-tile--primary').first().hover(); await pm.waitForTimeout(350);
+      return pm.evaluate(() => {
+        const parse = (s) => { const m = String(s).match(/rgba?\(([^)]+)\)/); return m ? m[1].split(',').map(Number).slice(0, 3) : null; };
+        const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+        const ratio = (a, b) => { const l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); };
+        const btn = document.querySelector('.hero-actions .button');
+        const bcs = getComputedStyle(btn);
+        const tile = document.querySelector('.mosaic-tile--primary .mosaic-tile-label');
+        const tileBg = getComputedStyle(document.querySelector('.mosaic-tile--primary')).backgroundColor;
+        const sel = getComputedStyle(document.querySelector('.hero-lead'), '::selection');
+        return {
+          button: ratio(parse(bcs.color), parse(bcs.backgroundColor)),
+          tileHover: ratio(parse(getComputedStyle(tile).color), parse(tileBg)),
+          selection: ratio(parse(sel.color), parse(sel.backgroundColor)),
+        };
+      });
+    };
+    for (const mode of ['dia', 'tarde', 'noche']) {
+      const m = await measureMode(mode);
+      check(`modos contraste AA ${mode}: botón/selección/tile-hover ≥ 4.5`, m.button >= 4.5 && m.selection >= 4.5 && m.tileHover >= 4.5,
+        `botón ${m.button.toFixed(2)} · selección ${m.selection.toFixed(2)} · tile ${m.tileHover.toFixed(2)}`);
+    }
+    await ctxM.close();
+    const ctxDark = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
+    const pd = await ctxDark.newPage(); watch(pd, 'modos-dark');
+    await pd.goto(BASE + '/', { waitUntil: 'domcontentloaded' }); await pd.waitForTimeout(600);
+    const darkFirst = await pd.evaluate(() => document.documentElement.dataset.mode);
+    check('modos: primera visita con sistema oscuro = noche', darkFirst === 'noche', darkFirst);
+    await ctxDark.close();
+  }
 
   // ---------- ERRORES DE CONSOLA ----------
   const realErrors = errors.filter((e) => !e.includes('openstreetmap') && !e.includes('ERR_INTERNET') && !e.includes('Failed to load resource'));
