@@ -7,33 +7,52 @@ import criticalCss from '../styles/critical.css?raw';
 import { institution } from '../data/institution';
 import { navGroups } from '../data/navigation';
 import { careers } from '../data/careers';
-const { title = 'Instituto Superior de Formación Docente y Técnica N.º 24', description = 'Instituto Superior de Formación Docente y Técnica N.º 24 Dr. Bernardo Houssay, Bernal, Quilmes.', active = '', ogImage = '/assets/hero/instituto-entrada-real-poster.jpg', ogImageAlt = 'Portón de entrada del ISFDyT N.º 24', noindex = false } = Astro.props;
+import { SITE_URL, ORG_ID, WEBSITE_ID, organizationSchema, websiteSchema, breadcrumbSchema } from '../data/seo';
+const {
+  title = 'Instituto Superior de Formación Docente y Técnica N.º 24',
+  description = 'Instituto Superior de Formación Docente y Técnica N.º 24 Dr. Bernardo Houssay, Bernal, Quilmes.',
+  active = '',
+  ogImage = '/assets/hero/og-isfdyt24.jpg',
+  ogImageAlt = 'Portón de entrada del ISFDyT N.º 24 en Bernal',
+  ogImageWidth = 1200,
+  ogImageHeight = 630,
+  ogType = 'website',
+  pageType = 'WebPage',
+  breadcrumbLabel = undefined,
+  structuredData = [],
+  noindex = false,
+} = Astro.props;
 const pageTitle = title.includes('ISFDyT') || title.includes('Instituto') ? title : `${title} | ISFDyT N.º 24`;
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).toString() : undefined;
 const ogImageUrl = Astro.site ? new URL(ogImage, Astro.site).toString() : ogImage;
 const footerCareers = careers.slice(0, 3);
-// Datos estructurados: solo datos institucionales verificados de institution.ts.
+// Verificación de buscadores: el token lo genera Leo en su cuenta
+// (Search Console / Bing Webmaster) y se carga como variable de entorno
+// en Vercel; sin variable, no se emite ninguna etiqueta.
+const googleVerification = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION;
+const bingVerification = import.meta.env.PUBLIC_BING_SITE_VERIFICATION;
+// Datos estructurados en un solo @graph: institución, sitio, página,
+// migas de pan y lo específico de cada página (Course, FAQPage, etc.).
+const breadcrumb = noindex ? undefined : breadcrumbSchema(Astro.url.pathname, breadcrumbLabel);
 const jsonLd = {
   '@context': 'https://schema.org',
-  '@type': 'CollegeOrUniversity',
-  name: `${institution.name} «${institution.honorific}»`,
-  alternateName: institution.shortName,
-  url: 'https://isfdyt24.vercel.app/',
-  logo: 'https://isfdyt24.vercel.app/assets/brand/logo-oficial.png',
-  image: ogImageUrl,
-  foundingDate: String(institution.founded),
-  email: institution.email,
-  telephone: '+54 11 4696-8765',
-  address: {
-    '@type': 'PostalAddress',
-    streetAddress: 'Pasaje Crámer 471 e/Saenz Peña y Espora',
-    addressLocality: 'Bernal, Quilmes',
-    addressRegion: 'Buenos Aires',
-    postalCode: '1876',
-    addressCountry: 'AR',
-  },
-  geo: { '@type': 'GeoCoordinates', latitude: -34.708381, longitude: -58.280152 },
-  sameAs: [institution.officialSite, institution.instagram, institution.facebookGroup, institution.youtube],
+  '@graph': [
+    organizationSchema(ogImageUrl),
+    websiteSchema(),
+    {
+      '@type': pageType,
+      '@id': `${canonical ?? SITE_URL + Astro.url.pathname}#pagina`,
+      url: canonical,
+      name: pageTitle,
+      description,
+      inLanguage: 'es-AR',
+      isPartOf: { '@id': WEBSITE_ID },
+      about: { '@id': ORG_ID },
+      primaryImageOfPage: ogImageUrl,
+    },
+    ...(breadcrumb ? [breadcrumb] : []),
+    ...structuredData,
+  ],
 };
 ---
 <!doctype html>
@@ -44,19 +63,27 @@ const jsonLd = {
     <meta name="description" content={description} />
     <meta name="theme-color" content="#06294d" />
     {canonical && <link rel="canonical" href={canonical} />}
-    <meta property="og:type" content="website" />
+    {googleVerification && <meta name="google-site-verification" content={googleVerification} />}
+    {bingVerification && <meta name="msvalidate.01" content={bingVerification} />}
+    <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content="ISFDyT N.º 24 — Bernardo Houssay" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     {canonical && <meta property="og:url" content={canonical} />}
     <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content={String(ogImageWidth)} />
+    <meta property="og:image:height" content={String(ogImageHeight)} />
+    <meta property="og:image:type" content={ogImage.endsWith('.webp') ? 'image/webp' : 'image/jpeg'} />
     <meta property="og:image:alt" content={ogImageAlt} />
     <meta property="og:locale" content="es_AR" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
-    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta name="twitter:image:alt" content={ogImageAlt} />
+    {noindex
+      ? <meta name="robots" content="noindex, follow" />
+      : <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />}
     <title>{pageTitle}</title>
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <link rel="icon" type="image/png" href="/assets/brand/favicon-99.png" />

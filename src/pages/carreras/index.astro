@@ -3,8 +3,9 @@ import SiteLayout from '../../layouts/SiteLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import CompareBar from '../../components/CompareBar.astro';
 import { careers, careerImageSrcset, CAREER_CARD_SIZES } from '../../data/careers';
+import { courseListSchema } from '../../data/seo';
 ---
-<SiteLayout title="Carreras" description={`Oferta académica del ISFDyT N.º 24: ${careers.length} carreras gratuitas, profesorados y tecnicaturas superiores. Planes oficiales, resoluciones y cargas horarias.`} active="/carreras/">
+<SiteLayout title="Carreras gratuitas en Bernal | ISFDyT N.º 24" description={`Oferta académica del ISFDyT N.º 24 en Bernal, Quilmes: ${careers.length} carreras gratuitas, profesorados y tecnicaturas superiores con planes oficiales e inscripción 2027.`} active="/carreras/" pageType="CollectionPage" structuredData={[courseListSchema(careers)]}>
   <PageHero crumbs={[{ label: 'Carreras' }]} eyebrow={`Oferta académica · ${careers.length} carreras`} title="Formación para abrir caminos." lead="Profesorados y tecnicaturas superiores, todos gratuitos, con planes oficiales de la DGCyE. Inscripción 2027 abierta desde el 24/11/2026." />
   <section class="section">
     <div class="container">

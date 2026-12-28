@@ -9,7 +9,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "test": "node tests/verify-v200.cjs"
+    "test": "node tests/verify-v200.cjs && node tests/verify-seo.cjs"
   },
   "dependencies": {
     "astro": "^5.0.0"

@@ -3,14 +3,21 @@ import SiteLayout from '../../layouts/SiteLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import CompareBar from '../../components/CompareBar.astro';
 import { careers, careerImageSrcset, CAREER_PHOTO_SIZES } from '../../data/careers';
+import { careerSeoName, courseSchema } from '../../data/seo';
 export function getStaticPaths(){return careers.map((career)=>({params:{slug:career.slug},props:{career}}));}
 const { career } = Astro.props;
 const idx = careers.findIndex((c) => c.slug === career.slug);
 const prev = idx > 0 ? careers[idx - 1] : undefined;
 const next = idx < careers.length - 1 ? careers[idx + 1] : undefined;
 const yearWords = ['Primer año', 'Segundo año', 'Tercer año', 'Cuarto año'];
+const seoName = careerSeoName[career.slug] ?? career.name;
+const turnos = career.turns.includes('Consultar en Secretaría') ? 'turno a confirmar en Secretaría' : `turno ${career.turns.join(', ').toLowerCase()}`;
+const shortResolution = career.resolution.replace(/RESOC-(\d{4})-(\d+).*/, (_m, y, n) => `Res. ${n}/${y.slice(2)}`);
+const seoDescription = career.planPending
+  ? `${seoName} gratis en Bernal, Quilmes: apertura 2027, ${career.durationYears} años, ${turnos}. Inscripción 2027 en el ISFDyT N.º 24, plan oficial en preparación.`
+  : `${seoName} gratis en Bernal, Quilmes: ${career.durationYears} años, ${turnos}, título ${career.title}. Plan oficial ${shortResolution}, inscripción 2027.`;
 ---
-<SiteLayout title={career.name} description={`${career.title} — ${career.resolution}, ${career.durationYears} años, ${career.turns.join(', ')}. ISFDyT N.º 24, Bernal.`} active="/carreras/" ogImage={career.image} ogImageAlt={career.imageCaption}>
+<SiteLayout title={`${seoName} en Bernal | ISFDyT N.º 24`} description={seoDescription} active="/carreras/" ogImage={career.image} ogImageAlt={career.imageCaption} ogImageWidth={1280} ogImageHeight={career.slug === 'idioma-ingles' ? 854 : 720} breadcrumbLabel={career.name} structuredData={[courseSchema(career)]}>
   <PageHero crumbs={[{ label: 'Carreras', href: '/carreras/' }, { label: career.name }]} eyebrow={`${career.area} · Carrera ${career.index} de ${careers.length}${career.planPending ? ' · Nueva en 2027' : ''}`} title={career.name} lead={career.description} />
   <section class="section">
     <div class="container">

@@ -4,8 +4,9 @@ import PageHero from '../components/PageHero.astro';
 import { admission } from '../data/admission';
 import { careers } from '../data/careers';
 import { institution } from '../data/institution';
+import { faqSchema } from '../data/seo';
 ---
-<SiteLayout title="Ingresantes 2027" description="Inscripción 2027 ISFDyT N.º 24: desde el 24/11/2026, solo presencial. Mañana 9–11, tarde 14–16, vespertino 19–21. Documentación y pasos." active="/ingresantes/">
+<SiteLayout title="Inscripción 2027 en Bernal | ISFDyT N.º 24" description="Inscripción 2027 al ISFDyT N.º 24 de Bernal: desde el 24/11/2026, solo presencial en Pasaje Crámer 471. Horarios, documentación y preguntas frecuentes." active="/ingresantes/" structuredData={[faqSchema(admission.faq)]}>
   <PageHero crumbs={[{ label: 'Ingresantes' }]} eyebrow="Ingresantes · Ciclo lectivo 2027" title="Tu formación empieza con una decisión." lead="Inscripción abierta desde el 24 de noviembre de 2026. Solo presencial, en la sede de Bernal. Todas las carreras participan." />
   <section class="section">
     <div class="container">

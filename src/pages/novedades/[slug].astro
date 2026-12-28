@@ -2,10 +2,21 @@
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import { news } from '../../data/news';
+import { SITE_URL, ORG_ID } from '../../data/seo';
 export function getStaticPaths(){return news.map((item)=>({params:{slug:item.slug},props:{item}}));}
 const { item } = Astro.props;
 ---
-<SiteLayout title={item.title} description={item.excerpt} active="/novedades/">
+<SiteLayout title={item.title.length > 55 ? item.title : `${item.title} | ISFDyT N.º 24`} description={item.excerpt} active="/novedades/" ogType="article" breadcrumbLabel={item.title} structuredData={[{
+  '@type': 'NewsArticle',
+  headline: item.title,
+  description: item.excerpt,
+  datePublished: item.date,
+  inLanguage: 'es-AR',
+  author: { '@id': ORG_ID },
+  publisher: { '@id': ORG_ID },
+  mainEntityOfPage: `${SITE_URL}/novedades/${item.slug}/`,
+  isBasedOn: item.sourceUrl,
+}]}>
   <PageHero crumbs={[{ label: 'Novedades', href: '/novedades/' }, { label: item.title }]} eyebrow={item.dateLabel} title={item.title} lead={item.excerpt} />
   <section class="section">
     <div class="container prose">
