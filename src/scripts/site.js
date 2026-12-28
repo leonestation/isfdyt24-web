@@ -763,28 +763,55 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   }
 }
 
-// Modo visual Día / Tarde / Noche: el modo inicial lo aplica el script
-// inline del <head> (sin parpadeo); acá se sincroniza el selector y se
-// guarda la elección. Flechas mueven entre opciones (radiogroup).
+// Modo visual Automático / Día / Tarde / Noche: el modo inicial lo
+// aplica el script inline del <head> (sin parpadeo). Automático (por
+// defecto) sigue la hora local del visitante —día 07–17, tarde 17–21,
+// noche 21–07— y cambia solo al cruzar un límite; un modo manual queda
+// fijo hasta volver a Automático. Flechas mueven entre opciones.
 {
-  const MODES = ['dia', 'tarde', 'noche'];
+  const PREFS = ['auto', 'dia', 'tarde', 'noche'];
+  const LABEL = { dia: 'Día', tarde: 'Tarde', noche: 'Noche' };
   const THEME = { dia: '#f5f0e4', tarde: '#f6e8d2', noche: '#07182e' };
+  const root = document.documentElement;
   const buttons = [...document.querySelectorAll('[data-mode-set]')];
-  const sync = () => {
-    const current = document.documentElement.dataset.mode || 'dia';
-    buttons.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.modeSet === current)));
+  const byHour = () => {
+    const h = new Date().getHours();
+    return h >= 7 && h < 17 ? 'dia' : h >= 17 && h < 21 ? 'tarde' : 'noche';
   };
-  const apply = (mode) => {
-    if (!MODES.includes(mode)) return;
-    const root = document.documentElement;
+  let pref = root.dataset.modePref;
+  if (!PREFS.includes(pref)) pref = 'auto';
+  const sync = () => {
+    const applied = root.dataset.mode || 'dia';
+    buttons.forEach((b) => {
+      const value = b.dataset.modeSet;
+      b.setAttribute('aria-checked', String(value === pref));
+      // En automático, un punto marca qué modo está aplicado ahora.
+      if (pref === 'auto' && value === applied) b.dataset.applied = 'true';
+      else delete b.dataset.applied;
+      if (value === 'auto') {
+        b.title = pref === 'auto' ? `Automático (ahora: ${LABEL[applied]})` : 'Automático';
+        b.setAttribute('aria-label', pref === 'auto'
+          ? `Modo automático según la hora, ahora ${LABEL[applied].toLowerCase()}`
+          : 'Modo automático según la hora');
+      }
+    });
+  };
+  const render = () => {
+    const mode = pref === 'auto' ? byHour() : pref;
+    root.dataset.modePref = pref;
     if (root.dataset.mode !== mode) {
       root.classList.add('theming');
       root.dataset.mode = mode;
       window.setTimeout(() => root.classList.remove('theming'), 420);
     }
-    try { localStorage.setItem('isfdyt24-mode', mode); } catch (e) { /* sin storage: queda solo en esta página */ }
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME[mode]);
     sync();
+  };
+  const apply = (next) => {
+    if (!PREFS.includes(next)) return;
+    pref = next;
+    try { localStorage.setItem('isfdyt24-mode', pref); } catch (e) { /* sin storage: queda solo en esta página */ }
+    render();
   };
   buttons.forEach((b) => {
     b.addEventListener('click', () => apply(b.dataset.modeSet));
@@ -798,5 +825,10 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       apply(next.dataset.modeSet);
     });
   });
-  sync();
+  // Cruce de límite horario con la página abierta (y al volver a la pestaña).
+  window.setInterval(() => { if (pref === 'auto') render(); }, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && pref === 'auto') render();
+  });
+  render();
 }

@@ -120,6 +120,16 @@ const transferBytes = (page) => page.evaluate(() => {
 
 (async () => {
   const browser = await chromium.launch();
+  // El modo Automático depende de la hora real: la suite general fija
+  // Día manual para no depender de cuándo corre (local o CI). El bloque
+  // de modos desactiva el forzado y simula la hora con page.clock.
+  let forceDia = true;
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (options) => {
+    const ctx = await newContext(options);
+    if (forceDia) await ctx.addInitScript(() => { try { localStorage.setItem('isfdyt24-mode', 'dia'); } catch (e) {} });
+    return ctx;
+  };
   const errors = [];
   const watch = (page, label) => {
     page.on('pageerror', (e) => errors.push(`${label} pageerror: ${e.message}`));
@@ -1584,20 +1594,24 @@ const transferBytes = (page) => page.evaluate(() => {
   await slowCtx.close();
 
 
-  // ---------- MODOS VISUALES Día/Tarde/Noche (28/12/2026) ----------
-  // Selector en header, persistencia, primera visita según sistema y
-  // contraste AA medido con interacción real en los tres modos
-  // (matriz completa en sistema/05-pruebas/contraste-modos.md).
+  // ---------- MODOS VISUALES Automático/Día/Tarde/Noche (28/12/2026) ----------
+  // Automático por defecto según hora local (día 07–17, tarde 17–21,
+  // noche 21–07), manual fijo, persistencia y contraste AA medido con
+  // interacción real en los tres modos (matriz en contraste-modos.md).
   {
-    const ctxM = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
+    forceDia = false;
+    const ctxM = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light', timezoneId: 'America/Argentina/Buenos_Aires' });
     const pm = await ctxM.newPage(); watch(pm, 'modos');
+    await pm.clock.install({ time: new Date('2026-12-28T10:00:00-03:00') });
     await pm.goto(BASE + '/', { waitUntil: 'domcontentloaded' }); await pm.waitForTimeout(800);
     const init = await pm.evaluate(() => ({
       mode: document.documentElement.dataset.mode,
+      pref: document.documentElement.dataset.modePref,
       buttons: document.querySelectorAll('.mode-switch--desktop [data-mode-set]').length,
       checked: document.querySelector('.mode-switch--desktop [aria-checked="true"]')?.dataset.modeSet,
+      applied: document.querySelector('.mode-switch--desktop [data-applied="true"]')?.dataset.modeSet,
     }));
-    check('modos: primera visita (sistema claro) = día, selector con 3 opciones', init.mode === 'dia' && init.buttons === 3 && init.checked === 'dia', JSON.stringify(init));
+    check('modos: primera visita 10:00 = automático/día, selector con 4 opciones', init.mode === 'dia' && init.pref === 'auto' && init.buttons === 4 && init.checked === 'auto' && init.applied === 'dia', JSON.stringify(init));
     await pm.click('.mode-switch--desktop [data-mode-set="noche"]'); await pm.waitForTimeout(600);
     const noche = await pm.evaluate(() => ({
       mode: document.documentElement.dataset.mode,
@@ -1635,12 +1649,80 @@ const transferBytes = (page) => page.evaluate(() => {
         `botón ${m.button.toFixed(2)} · selección ${m.selection.toFixed(2)} · tile ${m.tileHover.toFixed(2)}`);
     }
     await ctxM.close();
-    const ctxDark = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
-    const pd = await ctxDark.newPage(); watch(pd, 'modos-dark');
-    await pd.goto(BASE + '/', { waitUntil: 'domcontentloaded' }); await pd.waitForTimeout(600);
-    const darkFirst = await pd.evaluate(() => document.documentElement.dataset.mode);
-    check('modos: primera visita con sistema oscuro = noche', darkFirst === 'noche', darkFirst);
-    await ctxDark.close();
+
+    // Franjas y límites exactos con hora simulada (sin parpadeo: el
+    // modo ya está aplicado al llegar el DOM).
+    const atTime = async (hhmm, viewport = { width: 1440, height: 900 }, colorScheme = 'light') => {
+      const ctx = await browser.newContext({ viewport, colorScheme, timezoneId: 'America/Argentina/Buenos_Aires' });
+      const page = await ctx.newPage(); watch(page, 'modos-auto');
+      await page.clock.install({ time: new Date(`2026-12-28T${hhmm}:00-03:00`) });
+      await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+      const state = await page.evaluate(() => ({
+        mode: document.documentElement.dataset.mode,
+        checked: document.querySelector('.mode-switch--desktop [aria-checked="true"]')?.dataset.modeSet,
+        applied: document.querySelector('.mode-switch--desktop [data-applied="true"]')?.dataset.modeSet,
+      }));
+      return { ctx, page, state };
+    };
+    for (const [hhmm, expected] of [['06:59', 'noche'], ['07:00', 'dia'], ['16:59', 'dia'], ['17:00', 'tarde'], ['20:59', 'tarde'], ['21:00', 'noche'], ['00:30', 'noche']]) {
+      const { ctx, state } = await atTime(hhmm);
+      check(`modos automático ${hhmm} = ${expected}`, state.mode === expected && state.checked === 'auto' && state.applied === expected, JSON.stringify(state));
+      await ctx.close();
+    }
+    // El automático manda sobre el sistema oscuro; móvil 390 de noche.
+    {
+      const { ctx, page, state } = await atTime('10:00', { width: 390, height: 844 }, 'dark');
+      check('modos: sistema oscuro a las 10:00 sigue en día (automático)', state.mode === 'dia', JSON.stringify(state));
+      await ctx.close();
+      const night = await atTime('23:00', { width: 390, height: 844 });
+      const mobile = await night.page.evaluate(() => {
+        const parse = (s) => { const m = String(s).match(/rgba?\(([^)]+)\)/); return m ? m[1].split(',').map(Number).slice(0, 3) : null; };
+        const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+        const btn = getComputedStyle(document.querySelector('.hero-actions .button'));
+        const l1 = lum(parse(btn.color)), l2 = lum(parse(btn.backgroundColor));
+        return {
+          buttons: document.querySelectorAll('.mode-switch--mobile [data-mode-set]').length,
+          checked: document.querySelector('.mode-switch--mobile [aria-checked="true"]')?.dataset.modeSet,
+          applied: document.querySelector('.mode-switch--mobile [data-applied="true"]')?.dataset.modeSet,
+          button: (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05),
+        };
+      });
+      check('modos móvil 390 23:00: automático/noche, 4 opciones, contraste botón AA',
+        night.state.mode === 'noche' && mobile.buttons === 4 && mobile.checked === 'auto' && mobile.applied === 'noche' && mobile.button >= 4.5,
+        JSON.stringify({ ...night.state, ...mobile }));
+      await night.ctx.close();
+    }
+    // Cruce de límite con la página abierta, manual fijo y vuelta a automático.
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: 'America/Argentina/Buenos_Aires' });
+      const page = await ctx.newPage(); watch(page, 'modos-cruce');
+      await page.clock.install({ time: new Date('2026-12-28T16:59:30-03:00') });
+      await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(400);
+      const mode = () => page.evaluate(() => document.documentElement.dataset.mode);
+      check('modos cruce: 16:59:30 en día', (await mode()) === 'dia');
+      await page.clock.fastForward(61000);
+      check('modos cruce: al pasar las 17:00 cambia solo a tarde', (await mode()) === 'tarde');
+      await page.click('.mode-switch--desktop [data-mode-set="dia"]'); await page.waitForTimeout(300);
+      await page.clock.fastForward(4 * 3600 * 1000); // 21:00 pasadas
+      const manual = await page.evaluate(() => ({
+        mode: document.documentElement.dataset.mode,
+        saved: localStorage.getItem('isfdyt24-mode'),
+        checked: document.querySelector('.mode-switch--desktop [aria-checked="true"]')?.dataset.modeSet,
+        applied: document.querySelector('.mode-switch--desktop [data-applied="true"]')?.dataset.modeSet || null,
+      }));
+      check('modos: manual Día queda fijo aunque pase la hora', manual.mode === 'dia' && manual.saved === 'dia' && manual.checked === 'dia' && manual.applied === null, JSON.stringify(manual));
+      await page.click('.mode-switch--desktop [data-mode-set="auto"]'); await page.waitForTimeout(300);
+      const back = await page.evaluate(() => ({
+        mode: document.documentElement.dataset.mode,
+        saved: localStorage.getItem('isfdyt24-mode'),
+        checked: document.querySelector('.mode-switch--desktop [aria-checked="true"]')?.dataset.modeSet,
+        applied: document.querySelector('.mode-switch--desktop [data-applied="true"]')?.dataset.modeSet,
+      }));
+      check('modos: volver a Automático retoma el modo por hora (noche)', back.mode === 'noche' && back.saved === 'auto' && back.checked === 'auto' && back.applied === 'noche', JSON.stringify(back));
+      await page.clock.fastForward(10 * 3600 * 1000); // mañana siguiente ~07:00
+      check('modos cruce: al pasar las 07:00 vuelve solo a día', (await mode()) === 'dia');
+      await ctx.close();
+    }
   }
 
   // ---------- ERRORES DE CONSOLA ----------

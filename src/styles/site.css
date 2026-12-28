@@ -497,9 +497,11 @@ html.reveal-on [data-reveal].is-visible{opacity:1;transform:none}
   html.reveal-on [data-reveal],html.timeline-on .timeline-item{opacity:1;transform:none}
 }
 
-/* Selector de modo visual: Día / Tarde / Noche */
+/* Selector de modo visual: Automático / Día / Tarde / Noche */
 .mode-switch{display:flex;align-items:center;gap:.2rem;padding:.25rem;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
-.mode-switch button{display:grid;place-items:center;width:2.35rem;height:2.35rem;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;transition:background .2s,color .2s}
+.mode-switch button{position:relative;display:grid;place-items:center;width:2.35rem;height:2.35rem;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;transition:background .2s,color .2s}
+/* En automático, punto bajo el icono del modo aplicado en este momento */
+.mode-switch button[data-applied=true]::after{content:'';position:absolute;left:50%;bottom:.22rem;width:.32rem;height:.32rem;border-radius:50%;background:var(--gold-ink);transform:translateX(-50%)}
 .mode-switch button svg{width:1.15rem;height:1.15rem}
 .mode-switch button:hover{color:var(--heading);background:var(--cream)}
 .mode-switch button[aria-checked=true]{background:var(--accent-bg);color:var(--on-accent)}
