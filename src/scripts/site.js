@@ -765,18 +765,18 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 
 // Modo visual Automático / Día / Tarde / Noche: el modo inicial lo
 // aplica el script inline del <head> (sin parpadeo). Automático (por
-// defecto) sigue la hora local del visitante —día 07–17, tarde 17–21,
-// noche 21–07— y cambia solo al cruzar un límite; un modo manual queda
+// defecto) sigue la hora local del visitante —mañana 06–13, tarde
+// 13–20, noche 20–06— y cambia solo al cruzar un límite; un modo manual queda
 // fijo hasta volver a Automático. Flechas mueven entre opciones.
 {
   const PREFS = ['auto', 'dia', 'tarde', 'noche'];
-  const LABEL = { dia: 'Día', tarde: 'Tarde', noche: 'Noche' };
+  const LABEL = { dia: 'Mañana', tarde: 'Tarde', noche: 'Noche' };
   const THEME = { dia: '#f5f0e4', tarde: '#f6e8d2', noche: '#07182e' };
   const root = document.documentElement;
   const buttons = [...document.querySelectorAll('[data-mode-set]')];
   const byHour = () => {
     const h = new Date().getHours();
-    return h >= 7 && h < 17 ? 'dia' : h >= 17 && h < 21 ? 'tarde' : 'noche';
+    return h >= 6 && h < 13 ? 'dia' : h >= 13 && h < 20 ? 'tarde' : 'noche';
   };
   let pref = root.dataset.modePref;
   if (!PREFS.includes(pref)) pref = 'auto';

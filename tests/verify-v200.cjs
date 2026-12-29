@@ -1595,8 +1595,8 @@ const transferBytes = (page) => page.evaluate(() => {
 
 
   // ---------- MODOS VISUALES Automático/Día/Tarde/Noche (28/12/2026) ----------
-  // Automático por defecto según hora local (día 07–17, tarde 17–21,
-  // noche 21–07), manual fijo, persistencia y contraste AA medido con
+  // Automático por defecto según hora local (mañana 06–13, tarde
+  // 13–20, noche 20–06), manual fijo, persistencia y contraste AA con
   // interacción real en los tres modos (matriz en contraste-modos.md).
   {
     forceDia = false;
@@ -1610,8 +1610,9 @@ const transferBytes = (page) => page.evaluate(() => {
       buttons: document.querySelectorAll('.mode-switch--desktop [data-mode-set]').length,
       checked: document.querySelector('.mode-switch--desktop [aria-checked="true"]')?.dataset.modeSet,
       applied: document.querySelector('.mode-switch--desktop [data-applied="true"]')?.dataset.modeSet,
+      diaLabel: document.querySelector('.mode-switch--desktop [data-mode-set="dia"]')?.getAttribute('aria-label'),
     }));
-    check('modos: primera visita 10:00 = automático/día, selector con 4 opciones', init.mode === 'dia' && init.pref === 'auto' && init.buttons === 4 && init.checked === 'auto' && init.applied === 'dia', JSON.stringify(init));
+    check('modos: primera visita 10:00 = automático/mañana, selector con 4 opciones', init.mode === 'dia' && init.pref === 'auto' && init.buttons === 4 && init.checked === 'auto' && init.applied === 'dia' && init.diaLabel === 'Modo mañana', JSON.stringify(init));
     await pm.click('.mode-switch--desktop [data-mode-set="noche"]'); await pm.waitForTimeout(600);
     const noche = await pm.evaluate(() => ({
       mode: document.documentElement.dataset.mode,
@@ -1664,7 +1665,7 @@ const transferBytes = (page) => page.evaluate(() => {
       }));
       return { ctx, page, state };
     };
-    for (const [hhmm, expected] of [['06:59', 'noche'], ['07:00', 'dia'], ['16:59', 'dia'], ['17:00', 'tarde'], ['20:59', 'tarde'], ['21:00', 'noche'], ['00:30', 'noche']]) {
+    for (const [hhmm, expected] of [['05:59', 'noche'], ['06:00', 'dia'], ['12:59', 'dia'], ['13:00', 'tarde'], ['19:59', 'tarde'], ['20:00', 'noche'], ['00:30', 'noche']]) {
       const { ctx, state } = await atTime(hhmm);
       check(`modos automático ${hhmm} = ${expected}`, state.mode === expected && state.checked === 'auto' && state.applied === expected, JSON.stringify(state));
       await ctx.close();
@@ -1672,7 +1673,7 @@ const transferBytes = (page) => page.evaluate(() => {
     // El automático manda sobre el sistema oscuro; móvil 390 de noche.
     {
       const { ctx, page, state } = await atTime('10:00', { width: 390, height: 844 }, 'dark');
-      check('modos: sistema oscuro a las 10:00 sigue en día (automático)', state.mode === 'dia', JSON.stringify(state));
+      check('modos: sistema oscuro a las 10:00 sigue en mañana (automático)', state.mode === 'dia', JSON.stringify(state));
       await ctx.close();
       const night = await atTime('23:00', { width: 390, height: 844 });
       const mobile = await night.page.evaluate(() => {
@@ -1696,21 +1697,21 @@ const transferBytes = (page) => page.evaluate(() => {
     {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: 'America/Argentina/Buenos_Aires' });
       const page = await ctx.newPage(); watch(page, 'modos-cruce');
-      await page.clock.install({ time: new Date('2026-12-28T16:59:30-03:00') });
+      await page.clock.install({ time: new Date('2026-12-28T12:59:30-03:00') });
       await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(400);
       const mode = () => page.evaluate(() => document.documentElement.dataset.mode);
-      check('modos cruce: 16:59:30 en día', (await mode()) === 'dia');
+      check('modos cruce: 12:59:30 en mañana', (await mode()) === 'dia');
       await page.clock.fastForward(61000);
-      check('modos cruce: al pasar las 17:00 cambia solo a tarde', (await mode()) === 'tarde');
+      check('modos cruce: al pasar las 13:00 cambia solo a tarde', (await mode()) === 'tarde');
       await page.click('.mode-switch--desktop [data-mode-set="dia"]'); await page.waitForTimeout(300);
-      await page.clock.fastForward(4 * 3600 * 1000); // 21:00 pasadas
+      await page.clock.fastForward(7 * 3600 * 1000); // 20:00 pasadas
       const manual = await page.evaluate(() => ({
         mode: document.documentElement.dataset.mode,
         saved: localStorage.getItem('isfdyt24-mode'),
         checked: document.querySelector('.mode-switch--desktop [aria-checked="true"]')?.dataset.modeSet,
         applied: document.querySelector('.mode-switch--desktop [data-applied="true"]')?.dataset.modeSet || null,
       }));
-      check('modos: manual Día queda fijo aunque pase la hora', manual.mode === 'dia' && manual.saved === 'dia' && manual.checked === 'dia' && manual.applied === null, JSON.stringify(manual));
+      check('modos: manual Mañana queda fijo aunque pase la hora', manual.mode === 'dia' && manual.saved === 'dia' && manual.checked === 'dia' && manual.applied === null, JSON.stringify(manual));
       await page.click('.mode-switch--desktop [data-mode-set="auto"]'); await page.waitForTimeout(300);
       const back = await page.evaluate(() => ({
         mode: document.documentElement.dataset.mode,
@@ -1719,8 +1720,8 @@ const transferBytes = (page) => page.evaluate(() => {
         applied: document.querySelector('.mode-switch--desktop [data-applied="true"]')?.dataset.modeSet,
       }));
       check('modos: volver a Automático retoma el modo por hora (noche)', back.mode === 'noche' && back.saved === 'auto' && back.checked === 'auto' && back.applied === 'noche', JSON.stringify(back));
-      await page.clock.fastForward(10 * 3600 * 1000); // mañana siguiente ~07:00
-      check('modos cruce: al pasar las 07:00 vuelve solo a día', (await mode()) === 'dia');
+      await page.clock.fastForward(10 * 3600 * 1000); // mañana siguiente ~06:00
+      check('modos cruce: al pasar las 06:00 vuelve solo a mañana', (await mode()) === 'dia');
       await ctx.close();
     }
   }
