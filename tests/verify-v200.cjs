@@ -267,7 +267,7 @@ const transferBytes = (page) => page.evaluate(() => {
     const lead = document.querySelector('.page-hero p');
     return { h: Math.round(el.getBoundingClientRect().height), leadW: Math.round(lead.getBoundingClientRect().width), h1: h1.textContent.trim() };
   });
-  check('D-03: hero interno compacto (< 420 px de alto)', ph.h < 420, `${ph.h}px`);
+  check('D-03: hero interno compacto (< 460 px de alto, base PC 17px)', ph.h < 460, `${ph.h}px`);
   check('D-03: lead a lo ancho (> 500 px)', ph.leadW > 500, `${ph.leadW}px`);
   // D-10: pie sin metadato del logo.
   const footerText = await page.textContent('footer');
@@ -978,9 +978,10 @@ const transferBytes = (page) => page.evaluate(() => {
   watch(p110, 'v110');
   await p110.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
   await p110.waitForTimeout(2500);
-  const SCALE = [12, 14, 16, 20, 24, 32, 48, 64];
+  // Escala rem única × base PC 17px (Leo 28/12: texto más grande en PC).
+  const SCALE = [12, 14, 16, 20, 24, 32, 48, 64].map((v) => v * 17 / 16);
   const nearStep = (px) => SCALE.some((s) => Math.abs(px - s) <= 1);
-  const betweenSteps = (px) => px >= 12 && px <= 64 && SCALE.some((s, i) => i + 1 < SCALE.length && px > SCALE[i] && px < SCALE[i + 1]);
+  const betweenSteps = (px) => px >= SCALE[0] && px <= SCALE[SCALE.length - 1] && SCALE.some((s, i) => i + 1 < SCALE.length && px > SCALE[i] && px < SCALE[i + 1]);
   const lum2 = (rgb) => {
     const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -1049,7 +1050,7 @@ const transferBytes = (page) => page.evaluate(() => {
   check('v1.1 video: respaldo <img> con alt del instituto', heroMedia.fallbackAlt.includes('ISFDyT'), heroMedia.fallbackAlt);
 
   // (2) Tipografía: (a) fuente — ningún font-size fuera de la escala en
-  // CSS ni estilos inline, salvo la raíz 16px; (b) render — tamaños computados en pasos o interpolación
+  // CSS ni estilos inline, salvo la raíz 16px (17px en PC ≥1024); (b) render — tamaños computados en pasos o interpolación
   // entre pasos adyacentes de un clamp, nunca arbitrarios.
   const typeSrc = (() => {
     const files = ['src/styles/tokens.css', 'src/styles/site.css', 'src/styles/base.css', 'src/styles/critical.css',
@@ -1059,7 +1060,7 @@ const transferBytes = (page) => page.evaluate(() => {
       const src = fs.readFileSync(__dirname + '/../' + f, 'utf8');
       const decls = [...src.matchAll(/font-size:\s*([^;}]+)/g)].map((m) => m[1].trim());
       for (const d of decls) {
-        if (d === '16px' || d.includes('var(--fs-') ) continue;
+        if (d === '16px' || d === '17px' || d.includes('var(--fs-') ) continue; // raíz 16 / raíz PC 17
         if (/clamp\(/.test(d) && /var\(--fs-/.test(d)) continue;
         if (/clamp\(/.test(d)) { bad.push(`${f}: ${d}`); continue; }
         if (/^[\d.]+rem$/.test(d) || /^[\d.]+px$/.test(d)) bad.push(`${f}: ${d}`);

@@ -1,7 +1,7 @@
 /* Tokens semánticos + tres modos visuales (data-mode en <html>):
    dia (diurno, editorial crema apenas más oscuro para no quemar los ojos),
    tarde (atardecer cálido: crema cálida, terracota/ámbar, azul suavizado),
-   noche (azul oscuro suave y luminoso, texto crema, dorado).
+   noche (grafito cálido neutro, texto crema, dorado protagonista).
    El modo se aplica sin parpadeo con script inline en el <head>. */
 :root {
   color-scheme: light;
@@ -34,7 +34,7 @@
   --text-on-dark-2: #d9e4ef;
   /* Dorado */
   --gold: #b07d2b;
-  --gold-ink: #83550f;
+  --gold-ink: #774c0c;
   --gold-bg: #8a5a12;
   --gold-light: #e8c987;
   --gold-soft: #f3e7d3;
@@ -125,52 +125,63 @@
   --shadow-card: 0 6px 18px rgba(94, 52, 20, .09);
 }
 
-/* Noche: azul oscuro suave y luminoso (aclarado 28/12/2026, Leo: «demasiado
-   oscuro, se rompe el color»), texto crema y dorado. Se lee noche sin apagar
-   la web: papel, crema, superficie y banda en escalones visibles. */
+/* Noche: grafito cálido neutro (rebalanceado 28/12/2026, Leo: «demasiado
+   azul la versión nocturna»). Fuera el azul dominante: fondo oscuro apenas
+   cálido, superficies en escalones visibles, texto crema y dorado
+   protagonista. Se lee noche elegante, no pantalla azul. */
 :root[data-mode='noche'] {
   color-scheme: dark;
-  --paper: #12283f;
-  --cream: #18334f;
-  --surface: #1d3d5c;
-  --notice-bg: #21425f;
-  --track: #2a4d6e;
-  --header-bg: rgba(18, 40, 63, .94);
-  --chip-bg: rgba(29, 61, 92, .95);
-  --ink: #eef2f7;
-  --text-2: #d3dfec;
-  --lead: #dde7f2;
-  --muted: #b9cadd;
-  --heading: #f7f3ea;
-  --display-ink: #fbf7ec;
-  --disabled: #9db2c7;
+  --paper: #1a1815;
+  --cream: #221f1b;
+  --surface: #2a2621;
+  --notice-bg: #2e2a23;
+  --track: #3a352d;
+  --header-bg: rgba(26, 24, 21, .94);
+  --chip-bg: rgba(42, 38, 33, .95);
+  --ink: #f2ede3;
+  --text-2: #ddd4c4;
+  --lead: #e6ddcc;
+  --muted: #d8cdb6;
+  --heading: #f7f1e3;
+  --display-ink: #fbf6ea;
+  --disabled: #a89c87;
   --accent-bg: #c08a35;
   --accent-bg-hover: #d19c48;
   --accent-bg-active: #a9782a;
   --on-accent: #1c1305;
-  --band: #0d2036;
-  --band-2: #1a3a5c;
-  --band-2-hover: #224a73;
-  --band-bg: linear-gradient(180deg, #16324f, #0d2036);
-  --text-on-dark: #f7f3ea;
-  --text-on-dark-2: #c9d6e6;
+  --band: #141210;
+  --band-2: #26221d;
+  --band-2-hover: #322c25;
+  --band-bg: linear-gradient(180deg, #211d18, #141210);
+  --text-on-dark: #f7f1e3;
+  --text-on-dark-2: #d8cdb6;
   --gold: #dfb15c;
   --gold-ink: #eec987;
   --gold-bg: #c08a35;
   --gold-light: #f0d49a;
   --gold-soft: #f3e7d3;
-  --line: #33587a;
-  --line-blue: #3a6185;
+  --line: #453d31;
+  --line-blue: #4a4236;
   --border-strong: rgba(238, 201, 135, .6);
   --selection-bg: #c08a35;
   --selection-ink: #1c1305;
   --focus-ring: rgba(238, 201, 135, .45);
-  --hero-bg: radial-gradient(60rem 30rem at 85% -10%, rgba(223, 177, 92, .18), transparent 60%), linear-gradient(180deg, #1a3856 0%, #12283f 75%);
+  --hero-bg: radial-gradient(60rem 30rem at 85% -10%, rgba(223, 177, 92, .20), transparent 60%), linear-gradient(180deg, #242019 0%, #1a1815 75%);
   --hero-ring: rgba(223, 177, 92, .45);
   --texture-dot: rgba(238, 201, 135, .07);
-  --glow-1: rgba(223, 177, 92, .16);
-  --glow-2: rgba(75, 154, 210, .12);
-  --shadow: 0 12px 28px rgba(3, 10, 20, .35);
-  --shadow-small: 0 6px 18px rgba(3, 10, 20, .3);
-  --shadow-card: 0 6px 18px rgba(3, 10, 20, .25);
+  --glow-1: rgba(223, 177, 92, .18);
+  --glow-2: rgba(192, 138, 53, .10);
+  --shadow: 0 12px 28px rgba(0, 0, 0, .4);
+  --shadow-small: 0 6px 18px rgba(0, 0, 0, .35);
+  --shadow-card: 0 6px 18px rgba(0, 0, 0, .3);
+}
+
+/* PC: texto un escalón más grande (Leo 28/12/2026: «el texto en web para
+   ver desde PC un poco más grande»). Todo el sistema está en rem, así que
+   subir la base escala tipografía y espaciados en proporción; el
+   contenedor crece a 1400 para que la franja siga cabiendo sin encimarse.
+   Móvil y tablet (<1024) quedan como estaban. */
+@media (min-width: 1024px) {
+  html { font-size: 17px; }
+  :root { --container: 1400px; }
 }

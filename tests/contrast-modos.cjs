@@ -85,7 +85,9 @@ const MEASURE = (sel) => {
     const stops = [...String(s.backgroundImage || '').matchAll(/rgba?\([^)]+\)/g)].map((m) => parse(m[0])).filter(Boolean);
     const bg = parse(s.backgroundColor);
     if (stops.length) layers.push({ stops });
-    else if (bg && (bg.length < 4 || bg[3] > 0)) layers.push({ color: bg });
+    // El color de fondo va DEBAJO de la imagen (textura/resplandores del
+    // body): si es opaco, es la base real; ignorarlo componía sobre blanco.
+    if (bg && (bg.length < 4 || bg[3] > 0)) layers.push({ color: bg });
     const top = layers[layers.length - 1];
     if (top && ((top.color && (top.color.length < 4 || top.color[3] >= 0.999)) || (top.stops && top.stops.every((p) => p.length < 4 || p[3] >= 0.999)))) break;
     node = node.parentElement;
