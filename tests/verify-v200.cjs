@@ -845,7 +845,7 @@ const transferBytes = (page) => page.evaluate(() => {
       let n = el;
       while (n) {
         const cs = getComputedStyle(n);
-        const stops = [...String(cs.backgroundImage || '').matchAll(/rgba?\([^)]+\)/g)].map((m) => m[0]).filter((s) => !s.startsWith('rgba(0, 0, 0, 0'));
+        const stops = [...String(cs.backgroundImage || '').matchAll(/rgba?\([^)]+\)/g)].map((m) => m[0]).filter((s) => { const a = s.match(/rgba\(\d+,\s*\d+,\s*\d+,\s*([\d.]+)\)/); return !a || +a[1] >= 0.5; });
         if (stops.length) return stops;
         const bg = cs.backgroundColor;
         if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') return [bg];
@@ -1149,7 +1149,7 @@ const transferBytes = (page) => page.evaluate(() => {
             if (a > 0 && mm) {
               r = +mm[1] * a + r * (1 - a); g = +mm[2] * a + g * (1 - a); b = +mm[3] * a + b * (1 - a);
             } else if (layers[i].img && layers[i].img !== 'none') {
-              const rgbs = [...layers[i].img.matchAll(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*[\d.]+)?\)/g)].map((x) => [+x[1], +x[2], +x[3]]);
+              const rgbs = [...layers[i].img.matchAll(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/g)].filter((x) => x[4] === undefined || +x[4] >= 0.5).map((x) => [+x[1], +x[2], +x[3]]);
               if (rgbs.length) {
                 const darkest = rgbs.reduce((d, c) => (lumOf(...c) < lumOf(...d) ? c : d));
                 r = darkest[0]; g = darkest[1]; b = darkest[2];

@@ -47,6 +47,9 @@
   --focus-ring: rgba(138, 90, 18, .3);
   /* Cielo del hero según la hora */
   --hero-bg: linear-gradient(180deg, #f9f4e8 0%, #f5f0e4 70%);
+  --texture-dot: rgba(6, 41, 77, .06);
+  --glow-1: rgba(232, 201, 135, .30);
+  --glow-2: rgba(23, 105, 168, .10);
   --hero-ring: rgba(176, 125, 43, .28);
   --shadow: 0 12px 28px rgba(6, 41, 77, .1);
   --shadow-small: 0 6px 18px rgba(6, 41, 77, .09);
@@ -72,45 +75,51 @@
   --ease-out: cubic-bezier(.2,.75,.25,1);
 }
 
-/* Tarde: atardecer cálido */
+/* Tarde: atardecer cálido rebalanceado (28/12/2026, Leo: «rompe con los
+   colores»). Antes todo era sepia monocromo y el azul del logo/fotos
+   chocaba. Ahora: papel menos saturado, títulos y bandas en azul
+   crepuscular (ata con el logo), terracota solo como acento. */
 :root[data-mode='tarde'] {
-  --paper: #f6e8d2;
-  --cream: #efdcbc;
-  --surface: #fff6e6;
-  --notice-bg: #fbeed3;
+  --paper: #f8ecd9;
+  --cream: #f1dfc0;
+  --surface: #fffaf1;
+  --notice-bg: #fdf0d8;
   --track: #ecd9b4;
-  --header-bg: rgba(255, 246, 230, .96);
-  --chip-bg: rgba(255, 246, 230, .94);
-  --ink: #33241a;
-  --text-2: #543d2a;
-  --lead: #4a3524;
-  --muted: #64482e;
-  --heading: #40251c;
-  --display-ink: #33190f;
+  --header-bg: rgba(255, 250, 241, .96);
+  --chip-bg: rgba(255, 250, 241, .94);
+  --ink: #2e2118;
+  --text-2: #57402c;
+  --lead: #4c3826;
+  --muted: #6b4e33;
+  --heading: #27355c;
+  --display-ink: #1c2947;
   --disabled: #8d755c;
-  --accent-bg: #93451c;
-  --accent-bg-hover: #7a3814;
-  --accent-bg-active: #5f2b0e;
+  --accent-bg: #96430f;
+  --accent-bg-hover: #7f370c;
+  --accent-bg-active: #662b08;
   --on-accent: #fff8ec;
-  --band: #2e1f16;
-  --band-2: #6e3418;
-  --band-2-hover: #7f3f1e;
-  --band-bg: linear-gradient(135deg, #3a2417 0%, #4a2a1a 55%, #26324d 130%);
+  --band: #232c4a;
+  --band-2: #8a3d14;
+  --band-2-hover: #9c4718;
+  --band-bg: linear-gradient(135deg, #26304f 0%, #4a2c1c 72%, #6e3418 130%);
   --text-on-dark: #fdf3e0;
   --text-on-dark-2: #eed9ba;
-  --gold: #c07a2e;
-  --gold-ink: #7e440e;
-  --gold-bg: #93451c;
+  --gold: #b96f24;
+  --gold-ink: #7c430c;
+  --gold-bg: #96430f;
   --gold-light: #f0c98a;
   --gold-soft: #f3ddba;
-  --line: #dec49c;
-  --line-blue: #e0c9a4;
-  --border-strong: rgba(74, 44, 26, .5);
+  --line: #e3cda6;
+  --line-blue: #d8cdb4;
+  --border-strong: rgba(39, 53, 92, .45);
   --selection-bg: #f0d29a;
   --selection-ink: #33190f;
-  --focus-ring: rgba(147, 69, 28, .32);
-  --hero-bg: linear-gradient(180deg, #fbd9a8 0%, #f8e3c2 42%, #f6e8d2 78%);
-  --hero-ring: rgba(192, 106, 46, .4);
+  --focus-ring: rgba(150, 67, 15, .32);
+  --hero-bg: linear-gradient(180deg, #fbe3ba 0%, #f8ecd9 78%);
+  --hero-ring: rgba(185, 111, 36, .42);
+  --texture-dot: rgba(150, 67, 15, .075);
+  --glow-1: rgba(240, 170, 80, .34);
+  --glow-2: rgba(39, 53, 92, .10);
   --shadow: 0 12px 28px rgba(94, 52, 20, .14);
   --shadow-small: 0 6px 18px rgba(94, 52, 20, .12);
   --shadow-card: 0 6px 18px rgba(94, 52, 20, .09);
@@ -158,6 +167,9 @@
   --focus-ring: rgba(238, 201, 135, .45);
   --hero-bg: radial-gradient(60rem 30rem at 85% -10%, rgba(223, 177, 92, .18), transparent 60%), linear-gradient(180deg, #1a3856 0%, #12283f 75%);
   --hero-ring: rgba(223, 177, 92, .45);
+  --texture-dot: rgba(238, 201, 135, .07);
+  --glow-1: rgba(223, 177, 92, .16);
+  --glow-2: rgba(75, 154, 210, .12);
   --shadow: 0 12px 28px rgba(3, 10, 20, .35);
   --shadow-small: 0 6px 18px rgba(3, 10, 20, .3);
   --shadow-card: 0 6px 18px rgba(3, 10, 20, .25);
