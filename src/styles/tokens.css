@@ -1,7 +1,7 @@
 /* Tokens semánticos + tres modos visuales (data-mode en <html>):
    dia (diurno, editorial crema apenas más oscuro para no quemar los ojos),
    tarde (atardecer cálido: crema cálida, terracota/ámbar, azul suavizado),
-   noche (azul marino profundo, texto crema, dorado brillante).
+   noche (azul oscuro suave y luminoso, texto crema, dorado).
    El modo se aplica sin parpadeo con script inline en el <head>. */
 :root {
   color-scheme: light;
@@ -48,9 +48,9 @@
   /* Cielo del hero según la hora */
   --hero-bg: linear-gradient(180deg, #f9f4e8 0%, #f5f0e4 70%);
   --hero-ring: rgba(176, 125, 43, .28);
-  --shadow: 0 18px 45px rgba(6, 41, 77, .1);
-  --shadow-small: 0 8px 28px rgba(6, 41, 77, .09);
-  --shadow-card: 0 10px 30px rgba(6, 41, 77, .06);
+  --shadow: 0 12px 28px rgba(6, 41, 77, .1);
+  --shadow-small: 0 6px 18px rgba(6, 41, 77, .09);
+  --shadow-card: 0 6px 18px rgba(6, 41, 77, .06);
   --radius: 18px;
   --radius-large: 26px;
   --fs-300: .75rem;
@@ -111,52 +111,54 @@
   --focus-ring: rgba(147, 69, 28, .32);
   --hero-bg: linear-gradient(180deg, #fbd9a8 0%, #f8e3c2 42%, #f6e8d2 78%);
   --hero-ring: rgba(192, 106, 46, .4);
-  --shadow: 0 18px 45px rgba(94, 52, 20, .14);
-  --shadow-small: 0 8px 28px rgba(94, 52, 20, .12);
-  --shadow-card: 0 10px 30px rgba(94, 52, 20, .09);
+  --shadow: 0 12px 28px rgba(94, 52, 20, .14);
+  --shadow-small: 0 6px 18px rgba(94, 52, 20, .12);
+  --shadow-card: 0 6px 18px rgba(94, 52, 20, .09);
 }
 
-/* Noche: azul marino profundo, crema y dorado brillante */
+/* Noche: azul oscuro suave y luminoso (aclarado 28/12/2026, Leo: «demasiado
+   oscuro, se rompe el color»), texto crema y dorado. Se lee noche sin apagar
+   la web: papel, crema, superficie y banda en escalones visibles. */
 :root[data-mode='noche'] {
   color-scheme: dark;
-  --paper: #07182e;
-  --cream: #0a2138;
-  --surface: #0d2a47;
-  --notice-bg: #102f4e;
-  --track: #16324f;
-  --header-bg: rgba(7, 24, 46, .94);
-  --chip-bg: rgba(13, 42, 71, .94);
+  --paper: #12283f;
+  --cream: #18334f;
+  --surface: #1d3d5c;
+  --notice-bg: #21425f;
+  --track: #2a4d6e;
+  --header-bg: rgba(18, 40, 63, .94);
+  --chip-bg: rgba(29, 61, 92, .95);
   --ink: #eef2f7;
-  --text-2: #cdd9e8;
-  --lead: #d7e2ef;
-  --muted: #aec2d8;
+  --text-2: #d3dfec;
+  --lead: #dde7f2;
+  --muted: #b9cadd;
   --heading: #f7f3ea;
   --display-ink: #fbf7ec;
-  --disabled: #8299b3;
+  --disabled: #9db2c7;
   --accent-bg: #c08a35;
   --accent-bg-hover: #d19c48;
   --accent-bg-active: #a9782a;
   --on-accent: #1c1305;
-  --band: #030d1a;
-  --band-2: #0a2a4d;
-  --band-2-hover: #103a66;
-  --band-bg: linear-gradient(180deg, #06182e, #030d1a);
+  --band: #0d2036;
+  --band-2: #1a3a5c;
+  --band-2-hover: #224a73;
+  --band-bg: linear-gradient(180deg, #16324f, #0d2036);
   --text-on-dark: #f7f3ea;
   --text-on-dark-2: #c9d6e6;
-  --gold: #d9a94f;
-  --gold-ink: #e8c987;
+  --gold: #dfb15c;
+  --gold-ink: #eec987;
   --gold-bg: #c08a35;
   --gold-light: #f0d49a;
   --gold-soft: #f3e7d3;
-  --line: #1e3c5e;
-  --line-blue: #24466b;
-  --border-strong: rgba(232, 201, 135, .55);
+  --line: #33587a;
+  --line-blue: #3a6185;
+  --border-strong: rgba(238, 201, 135, .6);
   --selection-bg: #c08a35;
   --selection-ink: #1c1305;
-  --focus-ring: rgba(232, 201, 135, .4);
-  --hero-bg: radial-gradient(60rem 30rem at 85% -10%, rgba(217, 169, 79, .16), transparent 60%), linear-gradient(180deg, #0a2138 0%, #07182e 75%);
-  --hero-ring: rgba(217, 169, 79, .45);
-  --shadow: 0 18px 45px rgba(0, 0, 0, .45);
-  --shadow-small: 0 8px 28px rgba(0, 0, 0, .4);
-  --shadow-card: 0 10px 30px rgba(0, 0, 0, .35);
+  --focus-ring: rgba(238, 201, 135, .45);
+  --hero-bg: radial-gradient(60rem 30rem at 85% -10%, rgba(223, 177, 92, .18), transparent 60%), linear-gradient(180deg, #1a3856 0%, #12283f 75%);
+  --hero-ring: rgba(223, 177, 92, .45);
+  --shadow: 0 12px 28px rgba(3, 10, 20, .35);
+  --shadow-small: 0 6px 18px rgba(3, 10, 20, .3);
+  --shadow-card: 0 6px 18px rgba(3, 10, 20, .25);
 }

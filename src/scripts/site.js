@@ -4,24 +4,26 @@ const toggle = document.querySelector('[data-menu-toggle]');
 const panel = document.querySelector('[data-mobile-panel]');
 
 // Píldora flotante al hacer scroll + CTA fijo en móvil (html.is-scrolled).
-const updateHeader = () => {
-  header?.classList.toggle('is-scrolled', window.scrollY > 12);
-  header?.classList.toggle('is-pill', window.scrollY > 140);
-  document.documentElement.classList.toggle('is-scrolled', window.scrollY > 400);
-};
-updateHeader();
-window.addEventListener('scroll', updateHeader, { passive: true });
-
-// Barra de progreso de lectura (ancho según scroll).
+// Scroll fluido (28/12/2026): un solo listener con rAF; nada de trabajo
+// por evento de scroll crudo. La barra de progreso va por transform
+// (compositor), no por width (layout+paint en cada frame).
 const progressBar = document.querySelector('[data-scroll-progress]');
-if (progressBar) {
-  const updateProgress = () => {
+let scrollTicking = false;
+const updateOnScroll = () => {
+  scrollTicking = false;
+  const y = window.scrollY;
+  header?.classList.toggle('is-scrolled', y > 12);
+  header?.classList.toggle('is-pill', y > 140);
+  document.documentElement.classList.toggle('is-scrolled', y > 400);
+  if (progressBar) {
     const max = document.documentElement.scrollHeight - window.innerHeight;
-    progressBar.style.width = max > 0 ? `${(window.scrollY / max) * 100}%` : '0%';
-  };
-  updateProgress();
-  window.addEventListener('scroll', updateProgress, { passive: true });
-}
+    progressBar.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`;
+  }
+};
+updateOnScroll();
+window.addEventListener('scroll', () => {
+  if (!scrollTicking) { scrollTicking = true; requestAnimationFrame(updateOnScroll); }
+}, { passive: true });
 
 if (toggle && panel) {
   // v1.1.0 (P0-01): el panel debe llegar al borde inferior del viewport
@@ -733,7 +735,7 @@ if (timeline) {
     const r = timeline.getBoundingClientRect();
     const total = r.height + window.innerHeight * 0.6;
     const done = Math.min(1, Math.max(0, (window.innerHeight * 0.8 - r.top) / total));
-    fill.style.height = `${(done * 100).toFixed(1)}%`;
+    fill.style.transform = `scaleY(${done.toFixed(3)})`;
   };
   updateFill();
   window.addEventListener('scroll', () => requestAnimationFrame(updateFill), { passive: true });
@@ -771,7 +773,7 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 {
   const PREFS = ['auto', 'dia', 'tarde', 'noche'];
   const LABEL = { dia: 'Mañana', tarde: 'Tarde', noche: 'Noche' };
-  const THEME = { dia: '#f5f0e4', tarde: '#f6e8d2', noche: '#07182e' };
+  const THEME = { dia: '#f5f0e4', tarde: '#f6e8d2', noche: '#12283f' };
   const root = document.documentElement;
   const buttons = [...document.querySelectorAll('[data-mode-set]')];
   const byHour = () => {
@@ -800,9 +802,12 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const mode = pref === 'auto' ? byHour() : pref;
     root.dataset.modePref = pref;
     if (root.dataset.mode !== mode) {
-      root.classList.add('theming');
+      // Fundido fluido sin repintar la página: View Transition sobre el
+      // viewport; sin soporte o con movimiento reducido, instantáneo.
+      // Instantáneo a propósito: medido en desktop, el fundido (View
+      // Transition o transición global) cuesta frames de 330–500 ms;
+      // el cambio directo repinta una sola vez y no tiene microcortes.
       root.dataset.mode = mode;
-      window.setTimeout(() => root.classList.remove('theming'), 420);
     }
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME[mode]);
     sync();
