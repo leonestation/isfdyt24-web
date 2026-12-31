@@ -477,8 +477,18 @@ const transferBytes = (page) => page.evaluate(() => {
     label: document.querySelector('[data-countdown-label]')?.textContent,
     checklist: [...document.querySelectorAll('.checklist-item span')].map((el) => el.textContent),
   }));
-  check('D-07: estado único "Inscripción abierta · hasta el 30/12/2026"', cd.status === 'Inscripción abierta · hasta el 30/12/2026', cd.status);
-  check('D-07: etiqueta "Faltan para el receso"', cd.label === 'Faltan para el receso', cd.label);
+  // D-07: estado según fecha oficial (apertura 24/11/2026, receso
+  // 30/12/2026–11/02/2027, reapertura 12/02/2027): nunca fecha vencida.
+  const nowD07 = new Date();
+  const expD07 = nowD07 < new Date('2026-11-24T09:00:00-03:00')
+    ? ['Inscripción 2027: todavía no abrió', 'La inscripción abre en']
+    : nowD07 < new Date('2026-12-30T00:00:00-03:00')
+      ? ['Inscripción abierta · hasta el 30/12/2026', 'Faltan para el receso']
+      : nowD07 < new Date('2027-02-12T09:00:00-03:00')
+        ? ['Receso · sin atención hasta el 11/02/2027', 'Faltan para la reapertura']
+        : ['Inscripción 2027 en curso', 'Inscripción abierta'];
+  check(`D-07: estado único "${expD07[0]}"`, cd.status === expD07[0], cd.status);
+  check(`D-07: etiqueta "${expD07[1]}"`, cd.label === expD07[1], cd.label);
   check('D-07: checklist sin ").Descargar" pegado', cd.checklist.every((t) => !t.includes(').Descargar')) && cd.checklist.some((t) => t.includes('). Descargar')), JSON.stringify(cd.checklist[3]));
 
   // P1-05: enlace constancias → /sitio/6221-2/.
