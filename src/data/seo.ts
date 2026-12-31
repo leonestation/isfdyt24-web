@@ -2,9 +2,10 @@
 // datos verificados (institution.ts, careers.ts, admission.ts, news.ts).
 // Sin autorreferencias: esto es metadato para buscadores, no texto visible.
 import { institution } from './institution';
+import { instituteConfig } from '../config/institute';
 import type { Career } from './careers';
 
-export const SITE_URL = 'https://isfdyt24.vercel.app';
+export const SITE_URL = instituteConfig.siteUrl;
 export const ORG_ID = `${SITE_URL}/#institucion`;
 export const WEBSITE_ID = `${SITE_URL}/#sitio`;
 
@@ -26,24 +27,24 @@ export const organizationSchema = (imageUrl: string) => ({
   '@type': ['CollegeOrUniversity', 'EducationalOrganization'],
   '@id': ORG_ID,
   name: `${institution.name} «${institution.honorific}»`,
-  alternateName: [institution.shortName, 'ISFDyT 24 Bernal', 'Instituto 24 de Bernal'],
+  alternateName: [institution.shortName, ...instituteConfig.alternateNames],
   url: `${SITE_URL}/`,
-  logo: `${SITE_URL}/assets/brand/logo-oficial.png`,
+  logo: `${SITE_URL}${instituteConfig.logo}`,
   image: imageUrl,
   foundingDate: String(institution.founded),
   email: institution.email,
-  telephone: '+54 11 4696-8765',
+  telephone: instituteConfig.phoneSecretariaIntl,
   address: {
     '@type': 'PostalAddress',
-    streetAddress: 'Pasaje Crámer 471 e/Saenz Peña y Espora',
-    addressLocality: 'Bernal',
-    addressRegion: 'Buenos Aires',
-    postalCode: '1876',
+    streetAddress: instituteConfig.streetAddress,
+    addressLocality: instituteConfig.locality,
+    addressRegion: instituteConfig.province,
+    postalCode: instituteConfig.postalCode,
     addressCountry: 'AR',
   },
-  geo: { '@type': 'GeoCoordinates', latitude: -34.708381, longitude: -58.280152 },
+  geo: { '@type': 'GeoCoordinates', latitude: instituteConfig.geo.latitude, longitude: instituteConfig.geo.longitude },
   hasMap: institution.mapsUrl,
-  areaServed: ['Bernal', 'Quilmes', 'Buenos Aires'],
+  areaServed: [...instituteConfig.areaServed],
   openingHoursSpecification: [
     {
       '@type': 'OpeningHoursSpecification',
@@ -56,7 +57,7 @@ export const organizationSchema = (imageUrl: string) => ({
     {
       '@type': 'ContactPoint',
       contactType: 'Secretaría',
-      telephone: '+54 11 4696-8765',
+      telephone: instituteConfig.phoneSecretariaIntl,
       email: institution.email,
       areaServed: 'AR',
       availableLanguage: 'es',
@@ -76,7 +77,7 @@ export const websiteSchema = () => ({
   '@type': 'WebSite',
   '@id': WEBSITE_ID,
   url: `${SITE_URL}/`,
-  name: 'ISFDyT N.º 24 — Bernal',
+  name: `${instituteConfig.shortName} — ${instituteConfig.locality}`,
   alternateName: institution.name,
   inLanguage: 'es-AR',
   publisher: { '@id': ORG_ID },
@@ -146,7 +147,7 @@ export const courseSchema = (career: Career) => ({
 
 export const courseListSchema = (careers: Career[]) => ({
   '@type': 'ItemList',
-  name: 'Carreras gratuitas del ISFDyT N.º 24 en Bernal',
+  name: `Carreras gratuitas del ${instituteConfig.shortName} en ${instituteConfig.locality}`,
   numberOfItems: careers.length,
   itemListElement: careers.map((career, i) => ({
     '@type': 'ListItem',

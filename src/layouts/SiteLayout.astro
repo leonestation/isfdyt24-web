@@ -5,15 +5,18 @@ import '../styles/base.css';
 import '../styles/site.css';
 import criticalCss from '../styles/critical.css?raw';
 import { institution } from '../data/institution';
+import { instituteConfig, themeCss } from '../config/institute';
+import seedContent from '../data/seed-content.json';
+const announcement = seedContent.announcement;
 import { navGroups } from '../data/navigation';
 import { careers } from '../data/careers';
 import { SITE_URL, ORG_ID, WEBSITE_ID, organizationSchema, websiteSchema, breadcrumbSchema } from '../data/seo';
 const {
-  title = 'Instituto Superior de Formación Docente y Técnica N.º 24',
-  description = 'Instituto Superior de Formación Docente y Técnica N.º 24 Dr. Bernardo Houssay, Bernal, Quilmes.',
+  title = instituteConfig.name,
+  description = `${instituteConfig.name} ${instituteConfig.honorific}, ${instituteConfig.locality}, ${instituteConfig.district}.`,
   active = '',
-  ogImage = '/assets/hero/og-isfdyt24.jpg',
-  ogImageAlt = 'Portón de entrada del ISFDyT N.º 24 en Bernal',
+  ogImage = instituteConfig.ogImage,
+  ogImageAlt = instituteConfig.ogImageAlt,
   ogImageWidth = 1200,
   ogImageHeight = 630,
   ogType = 'website',
@@ -22,7 +25,7 @@ const {
   structuredData = [],
   noindex = false,
 } = Astro.props;
-const pageTitle = title.includes('ISFDyT') || title.includes('Instituto') ? title : `${title} | ISFDyT N.º 24`;
+const pageTitle = title.includes(instituteConfig.shortName) || title.includes('Instituto') ? title : `${title} | ${instituteConfig.shortName}`;
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).toString() : undefined;
 const ogImageUrl = Astro.site ? new URL(ogImage, Astro.site).toString() : ogImage;
 const footerCareers = careers.slice(0, 3);
@@ -86,7 +89,7 @@ const jsonLd = {
     {googleVerification && <meta name="google-site-verification" content={googleVerification} />}
     {bingVerification && <meta name="msvalidate.01" content={bingVerification} />}
     <meta property="og:type" content={ogType} />
-    <meta property="og:site_name" content="ISFDyT N.º 24 — Bernardo Houssay" />
+    <meta property="og:site_name" content={`${instituteConfig.shortName} — ${instituteConfig.honorific.replace('Dr. ', '')}`} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     {canonical && <meta property="og:url" content={canonical} />}
@@ -106,21 +109,22 @@ const jsonLd = {
       : <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />}
     <title>{pageTitle}</title>
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
-    <link rel="icon" type="image/png" href="/assets/brand/favicon-99.png" />
-    <link rel="apple-touch-icon" href="/assets/brand/favicon-99.png" />
+    <link rel="icon" type="image/png" href={instituteConfig.favicon} />
+    <link rel="apple-touch-icon" href={instituteConfig.favicon} />
     <link rel="preload" href="/fonts/libre-baskerville-400.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
     <link rel="preload" href="/fonts/libre-franklin-var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
     <style set:html={criticalCss}></style>
+    <style set:html={themeCss}></style>
   </head>
   <body>
     <a class="skip-link" href="#main">Saltar al contenido</a>
-    <div class="announcement"><div class="container"><span>Inscripción 2027 · desde el 24/11/2026 · Solo presencial</span><a href="/ingresantes/">Cómo inscribirme</a></div></div>
+    {announcement.active && <div class="announcement" data-announcement><div class="container"><span data-announcement-text>{announcement.text}</span><a href={announcement.href} data-announcement-link>{announcement.linkLabel}</a></div></div>}
     <header class="site-header" data-header>
       <div class="container header-inner">
-        <a class="brand" href="/" aria-label="Inicio — ISFDyT N.º 24">
-          <img class="brand-logo" src="/assets/brand/logo-oficial.png" alt="Logo oficial del ISFDyT N.º 24" width="56" height="56" />
-          <span class="brand-copy"><strong>ISFDyT N.º 24</strong><small>Instituto Superior de Formación Docente y Técnica</small></span>
-          <span class="brand-place">Pasaje Crámer 471<br />Bernal · Partido de Quilmes</span>
+        <a class="brand" href="/" aria-label={`Inicio — ${instituteConfig.shortName}`}>
+          <img class="brand-logo" src={instituteConfig.logo} alt={instituteConfig.logoAlt} width="56" height="56" />
+          <span class="brand-copy"><strong>{instituteConfig.shortName}</strong><small>{instituteConfig.tagline}</small></span>
+          <span class="brand-place">{instituteConfig.brandPlace[0]}<br />{instituteConfig.brandPlace[1]}</span>
         </a>
         <nav class="desktop-nav" aria-label="Navegación principal">
           {navGroups.map((group) => (
@@ -150,16 +154,16 @@ const jsonLd = {
       <div class="container">
         <div class="footer-grid">
           <div>
-            <div class="footer-brand"><img src="/assets/brand/logo-oficial.png" alt="Logo oficial del ISFDyT N.º 24" width="64" height="64" loading="lazy" /><span>ISFDyT N.º 24</span></div>
-            <p class="footer-subtitle">Instituto Superior de Formación Docente y Técnica</p>
-            <p>«Dr. Bernardo Houssay»<br />Formación pública en Bernal desde 1968.</p>
+            <div class="footer-brand"><img src={instituteConfig.logo} alt={instituteConfig.logoAlt} width="64" height="64" loading="lazy" /><span>{instituteConfig.shortName}</span></div>
+            <p class="footer-subtitle">{instituteConfig.tagline}</p>
+            <p>«{instituteConfig.honorific}»<br />{instituteConfig.footerTagline}</p>
             <p><a href={institution.instagram}>Instagram {institution.instagramHandle} ↗</a><br /><a href={institution.facebookGroup}>Facebook (grupo oficial) ↗</a><br /><a href={institution.youtube}>YouTube ↗</a></p>
           </div>
           <div class="footer-links"><strong>Instituto</strong><a href="/instituto/">Nuestra historia</a><a href="/instituto/">Autoridades</a><a href="/contacto/">Sede y horarios</a><a href="/biblioteca/">Biblioteca</a><a href="/novedades/">Novedades</a></div>
           <div class="footer-links"><strong>Carreras</strong>{footerCareers.map((career) => <a href={`/carreras/${career.slug}/`}>{career.name}</a>)}<a href="/carreras/">Todas las carreras</a></div>
-          <div class="footer-links"><strong>Contacto</strong><span>{institution.address}</span><a href="tel:+541146968765">Secretaría: {institution.phoneSecretaria}</a><a href="tel:+541143880864">General: {institution.phoneGeneral}</a><a href={`mailto:${institution.email}`}>{institution.email}</a><a href="/contacto/">Cómo llegar →</a></div>
+          <div class="footer-links"><strong>Contacto</strong><span>{institution.address}</span><a href={instituteConfig.phoneSecretariaHref}>Secretaría: {institution.phoneSecretaria}</a><a href={instituteConfig.phoneGeneralHref}>General: {institution.phoneGeneral}</a><a href={`mailto:${institution.email}`}>{institution.email}</a><a href="/contacto/">Cómo llegar →</a></div>
         </div>
-        <div class="footer-bottom"><span>© {new Date().getFullYear()} · ISFDyT N.º 24</span><span>Educación pública siempre</span></div>
+        <div class="footer-bottom"><span>© {new Date().getFullYear()} · {instituteConfig.shortName}</span><span>{instituteConfig.footerClaim}</span></div>
       </div>
     </footer>
     <script>import '../scripts/site.js';</script>

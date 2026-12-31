@@ -9,9 +9,10 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "test": "node tests/verify-v200.cjs && node tests/verify-seo.cjs"
+    "test": "node tests/verify-v200.cjs && node tests/verify-seo.cjs && node tests/comercial.cjs"
   },
   "dependencies": {
+    "@vercel/blob": "^3.0.1",
     "astro": "^5.0.0"
   },
   "devDependencies": {

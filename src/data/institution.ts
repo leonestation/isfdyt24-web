@@ -1,3 +1,5 @@
+import { instituteConfig } from '../config/institute';
+
 // Datos institucionales verificados. Los teléfonos y correos se publican
 // diferenciados por área, como aparecen en el sitio oficial: no se fusionan
 // en un único canal. No se publica ningún CBU.
@@ -7,36 +9,32 @@
 // (Lic. Walter Muscolo, Director). La página oficial no publica Jefe de
 // Área de Matemática: no se inventa.
 export const institution = {
-  name: 'Instituto Superior de Formación Docente y Técnica N.º 24',
-  shortName: 'ISFDyT N.º 24',
-  honorific: 'Dr. Bernardo Houssay',
-  location: 'Bernal · Quilmes · Buenos Aires',
-  address: 'Pasaje Crámer 471 e/Saenz Peña y Espora, Bernal, Quilmes, CP 1876',
-  addressShort: 'Crámer 471, Bernal, Quilmes',
-  mapsUrl: 'https://www.google.com/maps/search/?api=1&query=-34.708381%2C-58.280152',
-  mapOsmUrl: 'https://www.openstreetmap.org/?mlat=-34.708381&mlon=-58.280152#map=18/-34.708381/-58.280152',
-  founded: 1968,
-  phoneGeneral: '4388-0864',
-  phoneSecretaria: '11-4696-8765',
-  email: 'isfdyt24quilmes@abc.gob.ar',
-  emailBiblioteca: 'biblioteca24bernal@gmail.com',
-  hours: 'Lunes a viernes: 8–12, 13–17 y 18–22',
-  officialSite: 'https://isfdyt24-bue.infd.edu.ar/sitio/',
-  officialContact: 'https://isfdyt24-bue.infd.edu.ar/sitio/contacto/',
-  institutionalData: 'https://isfdyt24-bue.infd.edu.ar/sitio/datos-institucionales/',
-  plansOfficial: 'https://isfdyt24-bue.infd.edu.ar/sitio/profesorados-y-planes-de-estudio/',
-  inscriptionOfficial: 'https://isfdyt24-bue.infd.edu.ar/sitio/inscripcion-a-ingresantes-a-carreras/',
-  instagram: 'https://www.instagram.com/bernardoahoussay/',
-  instagramHandle: '@bernardoahoussay',
-  facebookGroup: 'https://www.facebook.com/groups/806336312774736',
-  youtube: 'https://www.youtube.com/@ElCANALDEL24EDUCA',
-  youtubeName: 'El CANAL DEL 24 EDUCA',
-  // P1-06 (v0.8.0): el catálogo en línea no responde desde 02/12/2026
-  // (curl 000; el DNS resuelve a un rango no enrutable). El enlace está
-  // retirado de /biblioteca/ hasta que vuelva a responder; si vuelve, se
-  // restaura el botón con esta misma URL. No se inventa otro destino.
-  libraryCatalog: 'https://www.isfdyt24.bibliotecarios.ar/',
-  libraryInstagram: 'https://www.instagram.com/bibliotecaisfdyt24/',
+  name: instituteConfig.name,
+  shortName: instituteConfig.shortName,
+  honorific: instituteConfig.honorific,
+  location: instituteConfig.location,
+  address: instituteConfig.address,
+  addressShort: instituteConfig.addressShort,
+  mapsUrl: `https://www.google.com/maps/search/?api=1&query=${instituteConfig.geo.latitude}%2C${instituteConfig.geo.longitude}`,
+  mapOsmUrl: `https://www.openstreetmap.org/?mlat=${instituteConfig.geo.latitude}&mlon=${instituteConfig.geo.longitude}#map=18/${instituteConfig.geo.latitude}/${instituteConfig.geo.longitude}`,
+  founded: instituteConfig.founded,
+  phoneGeneral: instituteConfig.phoneGeneral,
+  phoneSecretaria: instituteConfig.phoneSecretaria,
+  email: instituteConfig.email,
+  emailBiblioteca: instituteConfig.emailBiblioteca,
+  hours: instituteConfig.hours,
+  officialSite: instituteConfig.officialSite,
+  officialContact: instituteConfig.officialContact,
+  institutionalData: instituteConfig.institutionalData,
+  plansOfficial: instituteConfig.plansOfficial,
+  inscriptionOfficial: instituteConfig.inscriptionOfficial,
+  instagram: instituteConfig.instagram,
+  instagramHandle: instituteConfig.instagramHandle,
+  facebookGroup: instituteConfig.facebookGroup,
+  youtube: instituteConfig.youtube,
+  youtubeName: instituteConfig.youtubeName,
+  libraryCatalog: instituteConfig.libraryCatalog,
+  libraryInstagram: instituteConfig.libraryInstagram,
 } as const;
 
 // Cómo llegar — datos publicados por el instituto.
@@ -80,5 +78,6 @@ export const authoritiesSource = {
 // -34.708381, -58.280152 (geocodificación inversa OSM, 26/11/2026), a una
 // cuadra de la estación Bernal (-34.7094, -58.2813). El pin anterior
 // (-34.7088, -58.2825) caía ~200 m al oeste, del otro lado de las vías.
+const { latitude: lat, longitude: lon } = instituteConfig.geo;
 export const mapEmbed =
-  'https://www.openstreetmap.org/export/embed.html?bbox=-58.285152%2C-34.713381%2C-58.275152%2C-34.703381&layer=mapnik&marker=-34.708381%2C-58.280152' as const;
+  `https://www.openstreetmap.org/export/embed.html?bbox=${(lon - 0.005).toFixed(6)}%2C${(lat - 0.005).toFixed(6)}%2C${(lon + 0.005).toFixed(6)}%2C${(lat + 0.005).toFixed(6)}&layer=mapnik&marker=${lat}%2C${lon}` as const;

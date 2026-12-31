@@ -1,0 +1,18 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+import PageHero from '../../../components/PageHero.astro';
+---
+<SiteLayout title="Novedad" description="Novedad institucional publicada desde el panel de administración." active="/novedades/" noindex={true}>
+  <div data-news-detail>
+    <PageHero crumbs={[{ label: 'Novedades', href: '/novedades/' }, { label: 'Nota' }]} eyebrow="Comunicaciones institucionales" title="Cargando…" lead="" />
+    <section class="section">
+      <div class="container prose">
+        <p><time data-news-detail-date></time></p>
+        <h2 data-news-detail-title class="sr-only">Novedad</h2>
+        <p class="lead" data-news-detail-lead></p>
+        <div data-news-detail-body></div>
+        <p style="margin-top:2rem"><a class="text-link" href="/novedades/">← Todas las novedades</a></p>
+      </div>
+    </section>
+  </div>
+</SiteLayout>

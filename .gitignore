@@ -26,3 +26,4 @@ Thumbs.db
 sistema/
 docs/06-estado-de-entrega.md
 docs/07-fotos-reales.md
+.env*

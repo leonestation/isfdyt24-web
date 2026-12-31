@@ -1,0 +1,193 @@
+{
+  "announcement": {
+    "text": "Inscripción 2027 · desde el 24/11/2026 · Solo presencial",
+    "href": "/ingresantes/",
+    "linkLabel": "Cómo inscribirme",
+    "active": true
+  },
+  "news": [
+    {
+      "slug": "nueva-tecnicatura-ciencia-de-datos-ia-2027",
+      "date": "2026-11-27",
+      "dateLabel": "27 de noviembre de 2026",
+      "dateShort": "noviembre de 2026",
+      "title": "Nueva tecnicatura: Ciencia de Datos e Inteligencia Artificial, apertura 2027",
+      "excerpt": "A partir de 2027 el instituto suma la Tecnicatura Superior en Ciencia de Datos e Inteligencia Artificial, de 3 años y turno vespertino.",
+      "body": [
+        "A partir de 2027, el ISFDyT N.º 24 incorpora una nueva propuesta de formación: la Tecnicatura Superior en Ciencia de Datos e Inteligencia Artificial, de 3 años y turno vespertino.",
+        "La inscripción 2027 está abierta desde el 24/11/2026, solo presencial. La charla informativa para ingresantes es el miércoles 16 de diciembre a las 19:00. El plan oficial es el diseño curricular RESOC-2022-2730-GDEBA-DGCYE (rectificado en 2025): 1.408 horas reloj en 6 cuatrimestres, con prácticas profesionalizantes desde el primer año. El plan completo, año por año, está en la ficha de la carrera."
+      ],
+      "source": "Sitio oficial del instituto",
+      "sourceUrl": "https://isfdyt24-bue.infd.edu.ar/sitio/tecnicatura-superior-en-ciencia-de-datos-e-inteligencia-artificial/",
+      "staticPage": true
+    },
+    {
+      "slug": "biblioteca-beatriz-ardito-carlos-hodl",
+      "date": "2026-08-21",
+      "dateLabel": "21 de agosto de 2026",
+      "dateShort": "agosto de 2026",
+      "title": "La biblioteca ya tiene nombre: “Biblioteca Beatriz Ardito y Carlos Hödl”",
+      "excerpt": "La biblioteca del instituto fue nombrada en honor a dos referentes de su historia, con acto y placa en la sede de Bernal.",
+      "body": [
+        "La biblioteca del ISFDyT N.º 24 recibió su nombre oficial: “Biblioteca Beatriz Ardito y Carlos Hödl”.",
+        "La imposición del nombre se comunicó por los canales institucionales de la biblioteca en agosto de 2026. La biblioteca atiende de lunes a viernes de 9 a 21:30 y su catálogo está disponible en línea."
+      ],
+      "source": "Instagram @bibliotecaisfdyt24",
+      "sourceUrl": "https://www.instagram.com/bibliotecaisfdyt24/",
+      "staticPage": true
+    },
+    {
+      "slug": "semana-de-la-memoria-2026",
+      "date": "2026-03-24",
+      "dateLabel": "24 de marzo de 2026",
+      "dateShort": "marzo de 2026",
+      "title": "Semana de la Memoria: cierre con actividades el 26 y 27 de marzo",
+      "excerpt": "El instituto participó de la Semana de la Memoria con actividades de cierre los días 26 y 27 de marzo de 2026.",
+      "body": [
+        "En el marco de la Semana de la Memoria, el ISFDyT N.º 24 realizó actividades de cierre los días 26 y 27 de marzo de 2026.",
+        "La convocatoria y la cobertura se publicaron en la prensa local de Quilmes."
+      ],
+      "source": "Perspectiva Sur",
+      "sourceUrl": "https://isfdyt24-bue.infd.edu.ar/sitio/",
+      "staticPage": true
+    },
+    {
+      "slug": "uniendo-voces-radioteatro-unq",
+      "date": "2025-10-31",
+      "dateLabel": "31 de octubre de 2025",
+      "dateShort": "octubre de 2025",
+      "title": "“Uniendo Voces”: radioteatro junto a la Universidad Nacional de Quilmes",
+      "excerpt": "Estudiantes del instituto y la UNQ produjeron un radioteatro en el marco del proyecto asociativo “Uniendo Voces”.",
+      "body": [
+        "El proyecto “Uniendo Voces”, de trabajo asociativo entre el ISFDyT N.º 24 y la Universidad Nacional de Quilmes, presentó un radioteatro con participación de estudiantes del instituto.",
+        "La producción fue difundida por la UNQ el 31 de octubre de 2025."
+      ],
+      "source": "Universidad Nacional de Quilmes",
+      "sourceUrl": "https://www.unq.edu.ar/noticias/un-ano-mas-de-trabajo-asociativo-entre-el-isfdyt-24-y-el-proyecto-uniendo-voces-de-la-unq/",
+      "staticPage": true
+    },
+    {
+      "slug": "nuevas-aulas-biblioteca-2024",
+      "date": "2024-08-22",
+      "dateLabel": "22 de agosto de 2024",
+      "dateShort": "agosto de 2024",
+      "title": "Se inauguraron dos aulas, la biblioteca y sanitarios nuevos",
+      "excerpt": "Tras una espera de 25 años, el instituto inauguró dos aulas, biblioteca y sanitarios, en un acto con autoridades municipales y educativas.",
+      "body": [
+        "El 22 de agosto de 2024 se inauguraron dos aulas, la biblioteca y sanitarios en el ISFDyT N.º 24, obras esperadas por la comunidad educativa desde hacía 25 años.",
+        "El acto contó con la presencia de autoridades municipales y de la Dirección General de Cultura y Educación."
+      ],
+      "source": "Municipalidad de Quilmes",
+      "sourceUrl": "https://www.quilmes.gov.ar/noticias/noticia.php?id_noti=5347",
+      "staticPage": true
+    },
+    {
+      "slug": "ampliacion-edilicia-2022",
+      "date": "2022-11-10",
+      "dateLabel": "10 de noviembre de 2022",
+      "dateShort": "noviembre de 2022",
+      "title": "Ampliación edilicia: cinco aulas, sanitarios y sala de Preceptoría",
+      "excerpt": "Se inauguró la ampliación del edificio: un ala superior con cinco aulas, sanitarios y sala de Preceptoría, para una comunidad de más de 3.400 estudiantes.",
+      "body": [
+        "El 10 de noviembre de 2022 se inauguró la ampliación del edificio del ISFDyT N.º 24: un ala superior con cinco aulas, sanitarios y sala de Preceptoría.",
+        "La comunidad educativa del instituto superaba entonces los 3.400 estudiantes."
+      ],
+      "source": "Municipalidad de Quilmes",
+      "sourceUrl": "https://www.quilmes.gov.ar/noticias/noticia.php?id_noti=4307",
+      "staticPage": true
+    }
+  ],
+  "milestones": [
+    {
+      "id": "apertura-inscripcion",
+      "title": "Apertura de inscripción 2027",
+      "start": "2026-11-24",
+      "end": "",
+      "label": "24/11/2026",
+      "kind": "inscripcion",
+      "note": "Mañana 9–11, tarde 14–16, vespertino 19–21 h. Solo presencial, en Pasaje Crámer 471, Bernal. Todas las carreras participan."
+    },
+    {
+      "id": "mesas-diciembre",
+      "title": "Mesas de examen · Diciembre 2026",
+      "start": "2026-12-01",
+      "end": "2026-12-31",
+      "label": "Diciembre 2026",
+      "kind": "mesas",
+      "monthWide": true,
+      "note": "Regulares por S.A.D.I.S. hasta 48 hs hábiles antes; libres presencial con preceptoría. El día del examen, DNI y libreta. Cronogramas por carrera en el portal oficial."
+    },
+    {
+      "id": "charla-inicial-14-12",
+      "title": "Reuniones informativas por carrera · 14/12",
+      "start": "2026-12-14",
+      "end": "",
+      "label": "14/12/2026",
+      "kind": "informativa",
+      "note": "Educación Inicial, turno mañana: 10:00."
+    },
+    {
+      "id": "charla-15-12",
+      "title": "Reuniones informativas por carrera · 15/12",
+      "start": "2026-12-15",
+      "end": "",
+      "label": "15/12/2026",
+      "kind": "informativa",
+      "note": "Educación Inicial, turno tarde: 15:00. Matemática, turno mañana: 10:00. Análisis de Sistemas, turno vespertino: 19:00."
+    },
+    {
+      "id": "charla-16-12",
+      "title": "Reuniones informativas por carrera · 16/12",
+      "start": "2026-12-16",
+      "end": "",
+      "label": "16/12/2026",
+      "kind": "informativa",
+      "note": "Ciencias Naturales (Biología, Física, Química), turno mañana: 10:00. Ciencia de Datos e Inteligencia Artificial, turno vespertino: 19:00."
+    },
+    {
+      "id": "charla-17-12",
+      "title": "Reuniones informativas por carrera · 17/12",
+      "start": "2026-12-17",
+      "end": "",
+      "label": "17/12/2026",
+      "kind": "informativa",
+      "note": "Matemática, turno vespertino: 18:00 (el turno tarde elige entre esta charla y la de la mañana del 15/12). Ciencias Naturales, turno vespertino: 19:00 (el turno tarde elige entre esta charla y la de la mañana del 16/12)."
+    },
+    {
+      "id": "charla-ingles-18-12",
+      "title": "Reuniones informativas por carrera · 18/12",
+      "start": "2026-12-18",
+      "end": "",
+      "label": "18/12/2026",
+      "kind": "informativa",
+      "note": "Idioma Inglés: mañana 10:00, tarde 16:00, vespertino 19:00. Educación Primaria: sin fecha publicada por el instituto a la fecha."
+    },
+    {
+      "id": "receso-verano",
+      "title": "Receso de verano · Sin atención",
+      "start": "2026-12-30",
+      "end": "2027-02-11",
+      "label": "30/12/2026 – 11/02/2027",
+      "kind": "receso",
+      "note": "Sin atención en el instituto durante el receso."
+    },
+    {
+      "id": "reapertura-inscripcion",
+      "title": "Reapertura de inscripción",
+      "start": "2027-02-12",
+      "end": "",
+      "label": "12/02/2027",
+      "kind": "reapertura",
+      "note": "La inscripción 2027 reabre desde el 12 de febrero de 2027."
+    },
+    {
+      "id": "inicio-clases",
+      "title": "Inicio del ciclo lectivo 2027",
+      "start": "",
+      "end": "",
+      "label": "A confirmar",
+      "kind": "pendiente",
+      "note": "La fecha de inicio de clases la confirma Secretaría; no está publicada en el aviso oficial vigente."
+    }
+  ]
+}

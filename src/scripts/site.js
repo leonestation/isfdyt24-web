@@ -290,7 +290,7 @@ if (cal) {
   let data = {};
   try { data = JSON.parse(cal.querySelector('[data-calendar-data]')?.textContent || '{}'); } catch { data = {}; }
   const months = data.months || [];
-  const milestones = data.milestones || [];
+  let milestones = data.milestones || [];
   const grid = cal.querySelector('[data-calendar-grid]');
   const monthEl = cal.querySelector('[data-calendar-month]');
   const eventsEl = cal.querySelector('[data-calendar-events]');
@@ -350,6 +350,9 @@ if (cal) {
     eventsEl.innerHTML = `<h3>${d}/${m}/${y}</h3>` + evs.map((ev) => `<article class="cal-event"><strong>${ev.title}</strong><span>${ev.label}</span><p>${ev.note}</p></article>`).join('');
     if (hintEl) hintEl.hidden = true;
   });
+  document.addEventListener('panel-content', (e) => {
+    if (Array.isArray(e.detail?.milestones)) { milestones = e.detail.milestones; render(); }
+  });
   cal.querySelector('[data-calendar-prev]')?.addEventListener('click', () => { if (idx > 0) { idx -= 1; render(); } });
   cal.querySelector('[data-calendar-next]')?.addEventListener('click', () => { if (idx < months.length - 1) { idx += 1; render(); } });
   render();
@@ -359,7 +362,8 @@ if (cal) {
 // Buscador de hitos del calendario (filtra la tabla Nombre/Inicio/Fin).
 const msSearch = document.querySelector('[data-milestone-search]');
 if (msSearch) {
-  const rows = [...document.querySelectorAll('[data-milestone-name]')];
+  let rows = [...document.querySelectorAll('[data-milestone-name]')];
+  document.addEventListener('panel-content', () => { rows = [...document.querySelectorAll('[data-milestone-name]')]; });
   const empty = document.querySelector('[data-milestone-empty]');
   msSearch.addEventListener('input', () => {
     const q = msSearch.value.trim().toLowerCase();
@@ -377,8 +381,10 @@ if (msSearch) {
 // WhatsApp). Sin JS, el enlace «Leer la nota» lleva a la página.
 const newsDialog = document.querySelector('[data-news-dialog]');
 if (newsDialog && typeof newsDialog.showModal === 'function') {
-  document.querySelectorAll('[data-news-open]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-news-open]');
+    if (!btn) return;
+    {
       const set = (sel, val) => { const el = newsDialog.querySelector(sel); if (el) el.textContent = val || ''; };
       set('[data-news-title]', btn.dataset.title);
       set('[data-news-date]', btn.dataset.date);
@@ -389,7 +395,7 @@ if (newsDialog && typeof newsDialog.showModal === 'function') {
       const share = newsDialog.querySelector('[data-news-share]');
       if (share) share.href = btn.dataset.share || '#';
       newsDialog.showModal();
-    });
+    }
   });
   newsDialog.addEventListener('click', (e) => { if (e.target === newsDialog) newsDialog.close(); });
   // Enlace profundo: /novedades/?nota=<slug> abre el modal de esa nota.
@@ -836,4 +842,132 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     if (!document.hidden && pref === 'auto') render();
   });
   render();
+}
+
+// ============================================================
+// Capa comercial (31/12/2026): analíticas sin cookies, contenido
+// publicado desde el panel y formulario de contacto real.
+// Todo mismo origen: la CSP y el cero flash quedan intactos.
+// ============================================================
+const trackEvent = (event, label = '') => {
+  try {
+    const payload = JSON.stringify({ event, label, path: window.location.pathname });
+    if (navigator.sendBeacon) navigator.sendBeacon('/api/track', new Blob([payload], { type: 'application/json' }));
+    else fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(() => {});
+  } catch { /* analíticas nunca rompen la página */ }
+};
+trackEvent('pageview');
+const careerMatch = window.location.pathname.match(/^\/carreras\/([^/]+)\/$/);
+if (careerMatch) trackEvent('career_view', careerMatch[1]);
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a');
+  if (!a) return;
+  const href = a.getAttribute('href') || '';
+  if (href.endsWith('.pdf')) trackEvent('pdf_download', href.split('/').pop());
+  else if (href === '/ingresantes/') trackEvent('inscription_click');
+  else if (href === '/contacto/' || href.startsWith('tel:') || href.startsWith('mailto:')) trackEvent('contact_click', href.startsWith('tel:') ? 'telefono' : href.startsWith('mailto:') ? 'correo' : 'pagina');
+});
+
+// Contenido del panel: reemplaza aviso, novedades y fechas de la
+// semilla estática. Si la API no responde, la semilla queda visible.
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const newsCardHtml = (item, full) => {
+  const href = item.staticPage ? `/novedades/${item.slug}/` : `/novedades/ver/?slug=${encodeURIComponent(item.slug)}`;
+  const share = `https://wa.me/?text=${encodeURIComponent(`${item.title} — ${window.location.origin}${href}`)}`;
+  const actions = full
+    ? `<div class="news-card-actions"><a class="text-link" href="${href}">Leer la nota <span>→</span></a><button class="button button--light news-quick" type="button" data-news-open data-title="${esc(item.title)}" data-date="${esc(item.dateLabel)}" data-excerpt="${esc(item.excerpt)}" data-body="${esc(item.body?.[0] || '')}" data-href="${href}" data-share="${esc(share)}">Vista rápida</button><a class="news-share" href="${esc(share)}" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp ↗</a></div>`
+    : `<a class="text-link" href="${href}">Leer la nota <span>→</span></a>`;
+  return `<article class="news-card"><div class="news-thumb"><strong>${esc(item.date.split('-')[2] || '')}</strong><span>${esc(item.dateShort)}</span></div><div class="news-card-body"><div><h2>${esc(item.title)}</h2><p class="muted">${esc(item.excerpt)}</p></div>${actions}</div></article>`;
+};
+fetch('/api/content')
+  .then((r) => (r.ok ? r.json() : null))
+  .then((content) => {
+    if (!content) return;
+    const bar = document.querySelector('[data-announcement]');
+    if (bar && content.announcement) {
+      if (!content.announcement.active) bar.remove();
+      else {
+        bar.querySelector('[data-announcement-text]').textContent = content.announcement.text;
+        const link = bar.querySelector('[data-announcement-link]');
+        link.href = content.announcement.href;
+        link.textContent = content.announcement.linkLabel;
+      }
+    }
+    if (Array.isArray(content.news)) {
+      document.querySelectorAll('[data-news-list]').forEach((list) => {
+        const limit = Number(list.dataset.newsLimit || 0);
+        const items = limit ? content.news.slice(0, limit) : content.news;
+        list.innerHTML = items.map((item) => newsCardHtml(item, !limit)).join('');
+      });
+    }
+    if (Array.isArray(content.milestones)) {
+      const homeList = document.querySelector('[data-home-milestones]');
+      if (homeList) {
+        homeList.innerHTML = content.milestones.slice(0, 4)
+          .map((m) => `<li><strong>${esc(m.label)}</strong><span>${esc(m.title)}</span></li>`).join('');
+      }
+      const rows = document.querySelector('[data-milestone-rows]');
+      if (rows) {
+        rows.innerHTML = content.milestones.map((m) => `<tr data-milestone-name="${esc(`${m.title} ${m.note}`.toLowerCase())}"><th scope="row">${esc(m.title)}</th><td data-label="Inicio">${esc(m.label.split(' – ')[0])}</td><td data-label="Fin">${esc(m.label.includes(' – ') ? m.label.split(' – ')[1] : '—')}</td><td data-label="Detalle">${esc(m.note)}</td></tr>`).join('');
+      }
+      document.dispatchEvent(new CustomEvent('panel-content', { detail: content }));
+    }
+    // Detalle de novedad publicada desde el panel.
+    const detail = document.querySelector('[data-news-detail]');
+    if (detail && Array.isArray(content.news)) {
+      const slug = new URLSearchParams(window.location.search).get('slug');
+      const item = content.news.find((n) => n.slug === slug);
+      if (item) {
+        document.title = `${item.title} | ${document.title.split('|').pop().trim()}`;
+        detail.querySelector('h1').textContent = item.title;
+        detail.querySelector('[data-news-detail-date]').textContent = item.dateLabel;
+        detail.querySelector('[data-news-detail-title]').textContent = item.title;
+        detail.querySelector('[data-news-detail-lead]').textContent = item.excerpt;
+        detail.querySelector('[data-news-detail-body]').innerHTML =
+          (item.body || []).map((p) => `<p>${esc(p)}</p>`).join('') +
+          (item.sourceUrl ? `<p style="margin-top:2rem"><strong>Fuente:</strong> <a class="text-link" href="${esc(item.sourceUrl)}">${esc(item.source)} <span>↗</span></a></p>` : '');
+      } else {
+        detail.querySelector('h1').textContent = 'Novedad no encontrada';
+        detail.querySelector('[data-news-detail-lead]').textContent = 'La nota que buscás ya no está publicada.';
+      }
+    }
+  })
+  .catch(() => { /* sin API: queda el contenido estático */ });
+
+// Formulario de contacto real (/contacto/).
+const contactForm = document.querySelector('[data-contact-form]');
+if (contactForm) {
+  const startedAt = Date.now();
+  const status = contactForm.querySelector('[data-form-status]');
+  contactForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(contactForm).entries());
+    data.startedAt = startedAt;
+    const button = contactForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    status.textContent = 'Enviando…';
+    status.dataset.state = '';
+    try {
+      const r = await fetch('/api/contact', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+      });
+      const result = await r.json().catch(() => ({}));
+      if (r.ok) {
+        contactForm.reset();
+        status.dataset.state = 'ok';
+        status.textContent = `Consulta registrada. Tu número de referencia es ${result.reference}. Te respondemos al correo que dejaste.`;
+        trackEvent('form_submit', data.topic || '');
+      } else {
+        status.dataset.state = 'error';
+        status.textContent = result.errors
+          ? Object.values(result.errors).join(' ')
+          : (result.message || 'No pudimos enviar la consulta. Probá de nuevo o escribinos por correo.');
+      }
+    } catch {
+      status.dataset.state = 'error';
+      status.textContent = 'Sin conexión con el servidor. Probá de nuevo o escribinos por correo.';
+    } finally {
+      button.disabled = false;
+    }
+  });
 }

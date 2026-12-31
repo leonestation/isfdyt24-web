@@ -530,3 +530,17 @@ html.reveal-on [data-reveal].is-visible{opacity:1;transform:none}
 .mode-switch-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:1rem 0 .5rem}
 .mode-switch-row>span{color:var(--gold-ink);font-size:var(--fs-300);font-weight:800;letter-spacing:.13em;text-transform:uppercase}
 .mode-switch-row .mode-switch--mobile{margin:0}
+
+/* Formulario de contacto (capa comercial 31/12/2026) */
+.contact-form{display:grid;gap:1.1rem;max-width:56rem}
+.contact-form label{display:grid;gap:.4rem;font-weight:600;color:var(--heading)}
+.contact-form input,.contact-form select,.contact-form textarea{font:inherit;font-weight:400;color:var(--ink);background:var(--surface);border:1px solid var(--border-strong);border-radius:12px;padding:.75rem .9rem;width:100%}
+.contact-form input:focus,.contact-form select:focus,.contact-form textarea:focus{outline:3px solid var(--focus-ring);outline-offset:1px;border-color:var(--accent-bg)}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.1rem}
+@media(max-width:640px){.form-grid{grid-template-columns:1fr}}
+.form-trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.form-actions{display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap}
+.form-status{margin:0;font-weight:600}
+.form-status[data-state="ok"]{color:var(--heading)}
+.form-status[data-state="error"]{color:#9c2b12}
+html[data-mode='noche'] .form-status[data-state="error"]{color:#f0a58c}

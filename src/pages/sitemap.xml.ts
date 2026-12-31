@@ -6,7 +6,8 @@ import { news } from '../data/news';
 // o una novedad actualiza el sitemap solo en el build. Antes era un
 // public/sitemap.xml estático que quedaba viejo (no incluía carreras nuevas).
 // lastmod: fecha del build para páginas vivas, fecha de la nota en novedades.
-const SITE = 'https://isfdyt24.vercel.app';
+import { instituteConfig } from '../config/institute';
+const SITE = instituteConfig.siteUrl;
 
 const STATIC_ROUTES: { path: string; priority: string; changefreq: string }[] = [
   { path: '/', priority: '1.0', changefreq: 'weekly' },

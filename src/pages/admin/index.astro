@@ -1,0 +1,164 @@
+---
+import '../../styles/fonts.css';
+import '../../styles/tokens.css';
+import '../../styles/base.css';
+import '../../styles/admin.css';
+import { instituteConfig, themeCss } from '../../config/institute';
+---
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="UTF-8" />
+    <script is:inline>
+      // Modo visual SIN FLASH (28/12/2026, Leo: al F5 se veían por
+      // milisegundos los colores de día): este script es lo primero del
+      // <head>, antes de cualquier CSS/meta que pinte. Resuelve la
+      // preferencia guardada ('auto' por defecto, según la hora local:
+      // mañana 06–13, tarde 13–20, noche 20–06; manual queda fijo) y el
+      // <style> siguiente pinta el lienzo del color del modo en el primer
+      // frame, sin pasar por la paleta de mañana ni por blanco.
+      (function () {
+        var pref = null;
+        try { pref = localStorage.getItem('isfdyt24-mode'); } catch (e) {}
+        if (pref !== 'auto' && pref !== 'dia' && pref !== 'tarde' && pref !== 'noche') pref = 'auto';
+        var h = new Date().getHours();
+        var byHour = h >= 6 && h < 13 ? 'dia' : h >= 13 && h < 20 ? 'tarde' : 'noche';
+        var mode = pref === 'auto' ? byHour : pref;
+        document.documentElement.dataset.mode = mode;
+        document.documentElement.dataset.modePref = pref;
+      })();
+    </script>
+    <style is:inline>html{background:#f5f0e4;color-scheme:light}html[data-mode='tarde']{background:#f8ecd9}html[data-mode='noche']{background:#1a1815;color-scheme:dark}</style>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Panel de administración | {instituteConfig.shortName}</title>
+    <link rel="icon" type="image/png" href={instituteConfig.favicon} />
+    <style set:html={themeCss}></style>
+  </head>
+  <body class="admin-body">
+    <header class="admin-header">
+      <a class="admin-brand" href="/"><img src={instituteConfig.logo} alt="" width="40" height="40" /><span><strong>{instituteConfig.shortName}</strong><small>Panel de administración</small></span></a>
+      <div class="admin-header-actions" data-admin-session hidden>
+        <span data-admin-user></span>
+        <a class="admin-link" href="/" target="_blank" rel="noopener">Ver la web ↗</a>
+        <button type="button" class="admin-btn admin-btn--ghost" data-admin-logout>Salir</button>
+      </div>
+    </header>
+
+    <main class="admin-main">
+      <section class="admin-card admin-auth" data-auth-view>
+        <h1 data-auth-title>Ingresar</h1>
+        <p class="admin-muted" data-auth-lead>Con tu usuario del instituto podés publicar novedades, fechas y avisos, y leer las consultas del formulario.</p>
+        <form data-auth-form>
+          <label data-setup-field hidden>Código de instalación<input type="text" name="setupToken" autocomplete="off" /></label>
+          <label>Usuario<input type="text" name="username" autocomplete="username" required /></label>
+          <label>Contraseña<input type="password" name="password" autocomplete="current-password" required /></label>
+          <p class="admin-status" data-auth-status role="status" aria-live="polite"></p>
+          <button type="submit" class="admin-btn admin-btn--primary" data-auth-submit>Ingresar</button>
+        </form>
+      </section>
+
+      <div data-panel-view hidden>
+        <nav class="admin-tabs" role="tablist" aria-label="Secciones del panel">
+          <button type="button" role="tab" data-tab="resumen" aria-selected="true">Resumen</button>
+          <button type="button" role="tab" data-tab="novedades" aria-selected="false">Novedades</button>
+          <button type="button" role="tab" data-tab="fechas" aria-selected="false">Fechas</button>
+          <button type="button" role="tab" data-tab="aviso" aria-selected="false">Aviso</button>
+          <button type="button" role="tab" data-tab="consultas" aria-selected="false">Consultas <span class="admin-badge" data-unread-badge hidden></span></button>
+          <button type="button" role="tab" data-tab="usuarios" aria-selected="false">Usuarios</button>
+        </nav>
+        <p class="admin-status" data-panel-status role="status" aria-live="polite"></p>
+
+        <section data-tab-panel="resumen">
+          <div class="admin-stats" data-stats-cards></div>
+          <div class="admin-card"><h2>Visitas por día (últimos 30 días)</h2><div data-stats-chart class="admin-chart" aria-label="Gráfico de visitas por día"></div></div>
+          <div class="admin-grid-2">
+            <div class="admin-card"><h2>Páginas más vistas</h2><ol class="admin-rank" data-stats-pages></ol></div>
+            <div class="admin-card"><h2>Acciones clave</h2><ol class="admin-rank" data-stats-events></ol></div>
+          </div>
+          <p class="admin-muted">Medición propia, sin cookies: solo contadores diarios agregados. No se guardan datos de visitantes.</p>
+        </section>
+
+        <section data-tab-panel="novedades" hidden>
+          <div class="admin-toolbar"><h2>Novedades publicadas</h2><button type="button" class="admin-btn admin-btn--primary" data-news-new>Nueva novedad</button></div>
+          <div data-news-list class="admin-list"></div>
+          <form class="admin-card admin-editor" data-news-editor hidden>
+            <h3 data-news-editor-title>Editar novedad</h3>
+            <input type="hidden" name="index" />
+            <div class="admin-form-grid">
+              <label>Título<input type="text" name="title" required maxlength="200" /></label>
+              <label>Fecha<input type="date" name="date" required /></label>
+            </div>
+            <label>Resumen (se ve en el listado)<textarea name="excerpt" rows="2" maxlength="400"></textarea></label>
+            <label>Texto de la nota (un párrafo por línea en blanco)<textarea name="body" rows="8"></textarea></label>
+            <div class="admin-form-grid">
+              <label>Fuente<input type="text" name="source" maxlength="120" placeholder="Ej.: Secretaría" /></label>
+              <label>Enlace a la fuente (opcional)<input type="url" name="sourceUrl" maxlength="500" placeholder="https://…" /></label>
+            </div>
+            <div class="admin-actions"><button type="submit" class="admin-btn admin-btn--primary">Guardar y publicar</button><button type="button" class="admin-btn admin-btn--ghost" data-news-cancel>Cancelar</button></div>
+          </form>
+        </section>
+
+        <section data-tab-panel="fechas" hidden>
+          <div class="admin-toolbar"><h2>Fechas del calendario</h2><button type="button" class="admin-btn admin-btn--primary" data-milestone-new>Nueva fecha</button></div>
+          <p class="admin-muted">Inscripción, mesas, receso y reuniones: se ven en el calendario, la tabla de hitos y la home.</p>
+          <div data-milestone-list class="admin-list"></div>
+          <form class="admin-card admin-editor" data-milestone-editor hidden>
+            <h3 data-milestone-editor-title>Editar fecha</h3>
+            <input type="hidden" name="index" />
+            <label>Título<input type="text" name="title" required maxlength="200" /></label>
+            <div class="admin-form-grid">
+              <label>Inicio<input type="date" name="start" /></label>
+              <label>Fin (opcional)<input type="date" name="end" /></label>
+              <label>Tipo<select name="kind"><option value="inscripcion">Inscripción</option><option value="mesas">Mesas de examen</option><option value="receso">Receso</option><option value="informativa">Reunión informativa</option><option value="reapertura">Reapertura</option><option value="pendiente">A confirmar</option></select></label>
+              <label>Etiqueta visible (opcional)<input type="text" name="label" maxlength="80" placeholder="Se genera desde las fechas" /></label>
+            </div>
+            <label>Detalle<textarea name="note" rows="3" maxlength="1000"></textarea></label>
+            <label class="admin-check"><input type="checkbox" name="monthWide" /> Hito de mes completo (no pinta cada día, ej.: mesas de diciembre)</label>
+            <div class="admin-actions"><button type="submit" class="admin-btn admin-btn--primary">Guardar y publicar</button><button type="button" class="admin-btn admin-btn--ghost" data-milestone-cancel>Cancelar</button></div>
+          </form>
+        </section>
+
+        <section data-tab-panel="aviso" hidden>
+          <form class="admin-card admin-editor" data-announcement-form>
+            <h2>Aviso superior de la web</h2>
+            <label class="admin-check"><input type="checkbox" name="active" /> Mostrar el aviso</label>
+            <label>Texto<input type="text" name="text" maxlength="200" /></label>
+            <div class="admin-form-grid">
+              <label>Enlace<input type="text" name="href" maxlength="300" /></label>
+              <label>Texto del enlace<input type="text" name="linkLabel" maxlength="60" /></label>
+            </div>
+            <div class="admin-actions"><button type="submit" class="admin-btn admin-btn--primary">Guardar y publicar</button></div>
+          </form>
+        </section>
+
+        <section data-tab-panel="consultas" hidden>
+          <h2>Consultas del formulario de contacto</h2>
+          <div data-inquiries class="admin-list"></div>
+        </section>
+
+        <section data-tab-panel="usuarios" hidden>
+          <div class="admin-grid-2">
+            <div class="admin-card"><h2>Usuarios del panel</h2><div data-users class="admin-list"></div></div>
+            <form class="admin-card admin-editor" data-user-form>
+              <h2>Crear usuario</h2>
+              <label>Usuario<input type="text" name="username" required /></label>
+              <label>Contraseña inicial<input type="password" name="password" required autocomplete="new-password" /></label>
+              <label>Rol<select name="role"><option value="editor">Editor (publica contenido)</option><option value="admin">Administrador (también usuarios)</option></select></label>
+              <div class="admin-actions"><button type="submit" class="admin-btn admin-btn--primary">Crear usuario</button></div>
+            </form>
+          </div>
+          <form class="admin-card admin-editor" data-password-form>
+            <h2>Cambiar mi contraseña</h2>
+            <div class="admin-form-grid">
+              <label>Contraseña actual<input type="password" name="currentPassword" required autocomplete="current-password" /></label>
+              <label>Nueva contraseña<input type="password" name="newPassword" required autocomplete="new-password" /></label>
+            </div>
+            <div class="admin-actions"><button type="submit" class="admin-btn admin-btn--primary">Cambiar contraseña</button></div>
+          </form>
+        </section>
+      </div>
+    </main>
+    <script>import '../../scripts/admin.js';</script>
+  </body>
+</html>

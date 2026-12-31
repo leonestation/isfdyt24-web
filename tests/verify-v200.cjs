@@ -61,13 +61,13 @@ const CAREER_COUNT = CAREER_SLUGS.length;
 // `areaSlug: 'docente' | ...` NO es un dato y no debe contarse.
 const countField = (field, value) => (careersSrc.match(new RegExp(`^\\s*${field}: '${value}',`, 'gm')) || []).length;
 const TECNICA_COUNT = countField('areaSlug', 'tecnica');
-// Primera novedad (la más reciente) derivada de src/data/news.ts: los
-// checks P2-05 nunca hardcodean la fecha; agregar una novedad cambia la
-// expectativa sola (v1.3.0: la nueva tecnicatura, 27/11/2026).
-const newsSrc = fs.readFileSync(__dirname + '/../src/data/news.ts', 'utf8');
+// Primera novedad (la más reciente) derivada de la semilla
+// src/data/seed-content.json (única fuente desde la capa comercial):
+// los checks P2-05 nunca hardcodean la fecha.
+const seedContent = JSON.parse(fs.readFileSync(__dirname + '/../src/data/seed-content.json', 'utf8'));
 const NEWS_FIRST = (() => {
-  const m = newsSrc.match(/slug: '([^']+)',\s*\n\s*date: '(\d{4})-(\d{2})-(\d{2})',\s*\n\s*dateLabel: '([^']+)',\s*\n\s*dateShort: '([^']+)'/);
-  return m ? { slug: m[1], iso: `${m[2]}-${m[3]}-${m[4]}`, day: String(Number(m[4])), dateLabel: m[5], dateShort: m[6] } : null;
+  const n = seedContent.news[0];
+  return n ? { slug: n.slug, iso: n.date, day: String(Number(n.date.slice(8, 10))), dateLabel: n.dateLabel, dateShort: n.dateShort } : null;
 })();
 
 // Carreras con imagen (una carrera sin foto renderiza placeholder, no <img>).
